@@ -79,3 +79,14 @@ def test_plain_words_have_no_numbers():
         "confidence": None,
         "tokens": None,
     }
+
+
+def test_german_umlauts_and_sharp_s_split_into_bytes():
+    pieces = [b" \xc3", b"\x9c", b"ber", b" gro\xc3", b"\x9f", b"e", b" \xc3\xa4", b"\xc3"]
+    tokenizer = ByteTokenizer(*pieces, b"\xb6")
+    ids = list(range(9))
+    text, words = decode_words(ids, [-0.1 * i for i in ids], tokenizer)
+    assert text == "Über große äö"
+    assert [w["text"] for w in words] == ["Über", "große", "äö"]
+    assert [len(w["tokens"]) for w in words] == [3, 3, 3]
+    assert words[1]["confidence"] == pytest.approx(math.exp(-0.4), abs=1e-5)

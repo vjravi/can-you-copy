@@ -34,9 +34,10 @@ export function sequence(clip) {
   return out;
 }
 
+/** Start and end in seconds. The end is null when the model gave only a start. */
 export const timeOf = (word, mode) => {
   const t = mode === 'aligned' ? word.aligned : word.native;
-  return t && typeof t.start === 'number' && typeof t.end === 'number' ? t : null;
+  return t && typeof t.start === 'number' ? t : null;
 };
 
 export const timed = (items, mode) => items.some((i) => i.word) && items.every((i) => i.missed || timeOf(i.word, mode));
@@ -62,7 +63,7 @@ export function place(items, mode, pps, label) {
     const width = label(item);
     const time = item.missed ? null : timeOf(item.word, mode);
     const left = time ? Math.max(time.start * pps, cursor) : cursor;
-    const box = { item, left, width: time ? Math.max(time.end * pps - left, width) : width };
+    const box = { item, left, width: typeof time?.end === 'number' ? Math.max(time.end * pps - left, width) : width };
     cursor = left + box.width + 2;
     return box;
   });

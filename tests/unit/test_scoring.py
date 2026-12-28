@@ -42,6 +42,12 @@ def test_missed_before_first_word_and_no_timestamps():
     assert score["words"][0]["confidence"] is None
 
 
+def test_word_with_a_start_but_no_end_keeps_the_start():
+    words = [{"text": "Morgen", "confidence": 0.9, "start": 1.2, "end": None}]
+    score = scoring.score_clip("Morgen", "Morgen", words)
+    assert score["words"][0]["native"] == {"start": 1.2, "end": None}
+
+
 def test_compound_split_counts_as_two_errors():
     score = scoring.score_clip("am Donnerstagnachmittag", "am Donnerstag Nachmittag", None)
     assert score["errors"] == {"sub": 1, "del": 0, "ins": 1}

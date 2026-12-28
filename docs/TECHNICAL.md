@@ -127,7 +127,7 @@ JSON under `/api`. Errors are `{"detail": "Sentence a person can act on."}` with
 }]}
 ```
 
-`metrics`: `{wer, wer_low, wer_high, cer, errors: {sub, del, ins, total}, ref_words, load_s, inference_s, audio_s, realtime_factor, peak_memory_gb, device, mean_confidence, language_correct}`. Anything unknown is `null`, never `0`. `missed[].after_word` is -1 before the first word.
+`metrics`: `{wer, wer_low, wer_high, cer, errors: {sub, del, ins, total}, ref_words, load_s, inference_s, audio_s, realtime_factor, peak_memory_gb, device, mean_confidence, language_correct}`. Anything unknown is `null`, never `0`. `native.end` can be `null` on its own when a model gives only a start. `missed[].after_word` is -1 before the first word.
 
 ## Worker protocol
 
@@ -142,7 +142,7 @@ Request:
  "texts": [{"id": "...", "clip_id": "...", "words": ["..."]}]}
 ```
 
-- `model.files` is an optional list of file name patterns. Only matching files are downloaded, because some repos hold far more than we load.
+- `model.files` is an optional list of file name patterns. Only matching files are downloaded, because some repos hold far more than we load. Second copies of the same weights (full precision, consolidated or older formats) are skipped.
 - Progress goes to stdout, one JSON object per line: `{"event": "stage", "stage": "downloading"|"loading"|"running", "progress": 0.0, "message": "..."}`. Lines that are not JSON are logs.
 - The last event is `{"event": "result", "path": "<out_dir>/result.json"}` or `{"event": "error", "kind": "memory"|"download"|"access"|"unsupported"|"crash", "message": "..."}`.
 - Result files: `asr` -> `{load_s, peak_memory_gb, clips: [{clip_id, text, language, inference_s, words: [{text, start, end, confidence, tokens}]}]}`; `tts` -> `{load_s, peak_memory_gb, outputs: [{id, path, inference_s, duration_s}]}`; `align` -> `{texts: [{id, words: [{start, end} | null]}]}`; `similarity` -> `{pairs: [{id, score}]}`.
@@ -168,7 +168,7 @@ The `fake` adapter returns deterministic output with the standard library only. 
 - **WER** is word edit distance over reference words, pooled over all clips. **CER** is the same on characters.
 - **Range**: 95% bootstrap over clips when there are at least 5 clips, otherwise a Wilson interval on errors. The range is null when there are more errors than reference words. Five sentences is a small sample and the UI says so.
 - **Confidence**: `word` if the model gives a score per word; `derived` is `exp(mean token logprob)` for the word's tokens; `none` if the model exposes nothing; `todo` if our adapter does not read it yet. Never comparable between models.
-- **Boundaries**: `native` from the model, `aligned` from the shared aligner. Aligner scores are never shown as confidence.
+- **Boundaries**: `native` from the model (Whisper gives no end for a word before a pause or at the end of a clip, so that end is unknown), `aligned` from the shared aligner. Aligner scores are never shown as confidence.
 - **Speaker similarity**: cosine similarity of speaker embeddings between the held-out real clip and the clone, using WeSpeaker ResNet34-LM.
 - **Misheard**: word errors when a recognition model listens to the clone. A model that writes "9" for "nine" counts as an error, here and in WER.
 - **Cloning protocol**: the last clip is held out and its transcript is what every clone says. The best earlier clip (3 to 15 seconds) is the reference. With one clip, that clip serves both purposes and the UI says so.
@@ -194,7 +194,7 @@ The refresh fails safely: with no network, the existing list stays.
 ## Security and privacy
 
 - Published on `127.0.0.1` only. Requests with an unexpected `Host` or cross-site `Origin` are refused, which stops DNS rebinding and drive-by requests.
-- Recordings stay in `/data`. The only outbound traffic is to Hugging Face and package indexes, and, for Ming and Chatterbox, their code repositories at pinned commits. Fonts are bundled.
+- Recordings stay in `/data`. The only outbound traffic is to Hugging Face and package indexes, and, for Ming and Chatterbox, their code repositories at pinned commits. Fonts are bundled. Usage reporting in Hugging Face Hub and ONNX Runtime is switched off.
 - Uploads: at most 50 MB and 60 seconds per clip, decoded by `ffmpeg` with a time limit and no network protocols. File names from the browser are never used as paths.
 - The container runs as an unprivileged user. Weights load from safetensors where possible; other formats only for bundled models at pinned revisions.
 - `HF_TOKEN` is optional, is never logged and never returned by the API. Only workers receive it, not package installs. Install scripts still run as the same user, so use a read-only token.

@@ -94,7 +94,7 @@ export function wordView(run, jobs, ui, ctx, onClip) {
     const word = item.word;
     const verdict = item.missed ? 'You said this, but the model left it out'
       : word.op === 'ok' ? 'Matches what you said' : word.op === 'sub' ? `You said “${word.ref ?? NA}”` : 'Extra word';
-    const span = (t) => (t ? `${t.start.toFixed(2)} to ${t.end.toFixed(2)} s` : NA);
+    const span = (t) => (!t ? NA : typeof t.end === 'number' ? `${t.start.toFixed(2)} to ${t.end.toFixed(2)} s` : `From ${t.start.toFixed(2)} s, end not available`);
     const entry = (term, value, cls) => h('div', { class: cls }, h('dt', null, term), h('dd', null, value));
     return h('div', { class: 'det', 'aria-live': 'polite', id: 'detail' },
       h('div', null, h('div', { class: 'big', lang: run.language }, item.text),
@@ -130,7 +130,7 @@ export function wordView(run, jobs, ui, ctx, onClip) {
 
     const picked = ui.pick && lanes.find((l) => l.job.id === ui.pick.job)?.items.find((i) => keyOf(i) === ui.pick.key);
     const time = picked?.word && (timeOf(picked.word, ui.timing) || timeOf(picked.word, 'native'));
-    const band = time && h('span', { class: 'band', style: { left: `${time.start * pps}px`, width: `${(time.end - time.start) * pps}px` } });
+    const band = time && h('span', { class: 'band', style: { left: `${time.start * pps}px`, width: `${typeof time.end === 'number' ? (time.end - time.start) * pps : 2}px` } });
     const head = h('span', { class: 'ph' });
     const scroller = h('div', { class: 'scroll', tabindex: 0, role: 'region', 'aria-label': 'Waveform and words', 'data-keep-scroll': 'timeline' });
     const onTick = (at) => {

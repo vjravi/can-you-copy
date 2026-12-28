@@ -225,7 +225,7 @@ def from_hub(info: dict, task: str) -> dict:
         "boundaries": boundaries,
         "evidence": None,
         # Weights and tokenizer files only; never repository code.
-        "files": ["*.json", "*.txt", "*.safetensors", "*.model"],
+        "files": ["*.json", "*.jinja", "*.txt", "*.safetensors", "*.model"],
     }
 
 

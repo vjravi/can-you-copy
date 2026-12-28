@@ -41,6 +41,9 @@ class ChatterboxAdapter(TtsAdapter):
         package = types.ModuleType("chatterbox")
         package.__path__ = [str(root / "chatterbox")]
         sys.modules["chatterbox"] = package
+        # The Chinese segmenter downloads a model from GitHub into HOME as soon as the
+        # tokenizer is built. We do not offer Chinese, and the tokenizer copes without it.
+        sys.modules["spacy_pkuseg"] = None
         from chatterbox.mtl_tts import SUPPORTED_LANGUAGES, ChatterboxMultilingualTTS
 
         stage("loading", 0.0, "Loading model")
@@ -50,7 +53,7 @@ class ChatterboxAdapter(TtsAdapter):
 
     def synthesize(self, reference: dict, text: str, language: str | None, out: Path) -> float:
         language = language or "en"  # the model needs to be told
-        if language not in self.languages:
+        if language not in self.languages or language == "zh":
             raise WorkerError("unsupported", f"This model does not speak language {language!r}.")
         if reference["wav"] != self.reference:
             self.model.prepare_conditionals(reference["wav"])

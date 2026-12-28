@@ -214,3 +214,8 @@ def test_downloaded_follows_the_workers_marker(settings, db, monkeypatch):
     marker.write_text("snapshot")
     assert catalog.is_downloaded(real, model)
     assert not catalog.is_downloaded(real, {**model, "revision": "0" * 40})
+
+
+def test_refreshed_models_download_their_chat_template():
+    model = catalog.from_hub(hub("acme/asr", "Qwen3ASRForConditionalGeneration"), "asr")
+    assert "*.jinja" in model["files"]

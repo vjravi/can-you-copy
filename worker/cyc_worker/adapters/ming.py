@@ -6,6 +6,7 @@ normalizer needs pynini and is switched off, so write numbers out as words.
 
 from __future__ import annotations
 
+import contextlib
 from pathlib import Path
 
 import soundfile
@@ -25,6 +26,19 @@ MODEL = ("inclusionAI/Ming-3.0-tts-0.5B", "ffd36ab5764c39c7e5565dfed66a3aeeced58
 LANGUAGES = {"zh", "en", "de", "es", "fr", "ko", "ja"}
 
 
+class _Float32Torch:
+    """`torch` as Ming's modules see it on a GPU without bfloat16: float32, no autocast."""
+
+    bfloat16 = torch.float32
+
+    @staticmethod
+    def autocast(*args, **kwargs):
+        return contextlib.nullcontext()
+
+    def __getattr__(self, name):
+        return getattr(torch, name)
+
+
 class MingAdapter(TtsAdapter):
     name = "ming"
 
@@ -32,12 +46,17 @@ class MingAdapter(TtsAdapter):
         if (request["model"]["id"], request["model"].get("revision")) != MODEL:
             raise WorkerError("unsupported", "Only the bundled Ming model can be used.")
         path = fetch(request["model"])
-        device, _ = setup(request, path)  # the library only runs in bfloat16
+        device, dtype = setup(request, path)
         use(REPO, COMMIT)
-        from ming_tts import MingTTS
+        import ming_tts
+        import modeling_bailingmm
+
+        # The library hardcodes bfloat16.
+        if device.startswith("cuda") and dtype != torch.bfloat16:
+            ming_tts.torch = modeling_bailingmm.torch = _Float32Torch()
 
         stage("loading", 0.0, "Loading model")
-        self.model = MingTTS(path, device=device, text_normalization=False)
+        self.model = ming_tts.MingTTS(path, device=device, text_normalization=False)
         if device == "cpu":
             # generate() mixes float32 and bfloat16 and relies on CUDA autocast to bridge
             # them. Autocast only around it: the audio front end cannot take bfloat16.

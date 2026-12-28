@@ -8,19 +8,26 @@ import json
 import os
 import subprocess
 import sys
+import wave
 from pathlib import Path
 
 import pytest
 
 pytestmark = pytest.mark.skipif(os.environ.get("CYC_REAL") != "1", reason="set CYC_REAL=1")
 
-WORKER = Path(__file__).resolve().parents[2] / "worker"
+ROOT = Path(__file__).resolve().parents[2]
+WORKER = ROOT / "worker"
+CATALOG = {
+    m["id"]: m
+    for m in json.loads((ROOT / "app/cyc/data/catalog.json").read_text(encoding="utf-8"))["models"]
+}
 PYTHON = os.environ.get("CYC_WORKER_PYTHON", sys.executable)
 NANO = "CohereLabs/cohere-transcribe-2.0-nano"
 SAMPLE = (
     "https://huggingface.co/datasets/hf-internal-testing/dummy-audio-samples/resolve/main/"
     "fleurs_en_us_test_0346.wav"
 )
+OTHER_SPEAKER = SAMPLE.replace("fleurs_en_us_test_0346.wav", "librispeech_mr_quilter.wav")
 MODELS = [
     ("whisper", "openai/whisper-tiny"),
     ("cohere_v2", NANO),
@@ -29,23 +36,27 @@ MODELS = [
 ]
 
 
-@pytest.fixture(scope="session")
-def clip(tmp_path_factory):
-    folder = tmp_path_factory.mktemp("audio")
-    wav = folder / "sample.wav"
+def fetch_audio(folder, url):
+    wav = folder / f"{Path(url).stem}.wav"
     subprocess.run(
-        ["ffmpeg", "-loglevel", "error", "-i", SAMPLE, "-ac", "1", "-ar", "16000", str(wav)],
+        ["ffmpeg", "-loglevel", "error", "-i", url, "-ac", "1", "-ar", "16000", str(wav)],
         check=True,
         timeout=120,
     )
-    return {"id": "c", "wav": str(wav), "wav_16k": str(wav), "transcript": ""}
+    return str(wav)
+
+
+@pytest.fixture(scope="session")
+def clip(tmp_path_factory):
+    wav = fetch_audio(tmp_path_factory.mktemp("audio"), SAMPLE)
+    return {"id": "c", "wav": wav, "wav_16k": wav, "transcript": ""}
 
 
 def run_worker(tmp_path, task, adapter, model, **extra):
     request = {
         "task": task,
         "adapter": adapter,
-        "model": {"id": model, "revision": None},
+        "model": {key: CATALOG[model][key] for key in ("id", "revision", "files")},
         "device": "cpu",
         "threads": os.cpu_count(),
         "language": "en",
@@ -71,10 +82,20 @@ def test_asr(tmp_path, clip, adapter, model):
     assert "caves" in out["text"].lower()
     assert all(0 < w["confidence"] <= 1 for w in out["words"])
     starts = [w["start"] for w in out["words"]]
+    ends = [w["end"] for w in out["words"]]
     if adapter == "qwen3_asr":
-        assert set(starts) == {None}
-    else:
-        assert starts == sorted(starts)
+        assert set(starts) == set(ends) == {None}
+        return
+    with wave.open(clip["wav_16k"]) as audio:
+        seconds = audio.getnframes() / audio.getframerate()
+    assert starts == sorted(starts)
+    assert any(end is not None for end in ends)
+    for i, (start, end) in enumerate(zip(starts, ends, strict=True)):
+        if end is not None:
+            following = starts[i + 1] if i + 1 < len(starts) else seconds
+            assert start <= end <= following + 0.1
+    if adapter == "whisper":
+        assert ends[-1] is None or ends[-1] < seconds  # never filled up to the end of audio
 
 
 def test_align(tmp_path, clip):
@@ -86,6 +107,12 @@ def test_align(tmp_path, clip):
 
 
 def test_similarity(tmp_path, clip):
-    pairs = [{"id": "p", "a": clip["wav"], "b": clip["wav"]}]
-    [pair] = run_worker(tmp_path, "similarity", "similarity", NANO, pairs=pairs)["pairs"]
-    assert pair["score"] > 0.99
+    other = fetch_audio(tmp_path, OTHER_SPEAKER)
+    pairs = [
+        {"id": "same", "a": clip["wav"], "b": clip["wav"]},
+        {"id": "different", "a": clip["wav"], "b": other},
+    ]
+    out = run_worker(tmp_path, "similarity", "similarity", NANO, pairs=pairs)["pairs"]
+    scores = {pair["id"]: pair["score"] for pair in out}
+    assert scores["same"] > 0.99
+    assert scores["different"] < 0.5

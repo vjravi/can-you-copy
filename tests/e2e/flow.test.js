@@ -13,7 +13,7 @@ before(async () => {
   t = await setup();
   page = t.page;
 });
-after(async () => t.close());
+after(async () => t?.close());
 
 const noOverflow = async (where) => {
   const [scroll, width] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
@@ -187,7 +187,13 @@ test('results: words, scores, timing, detail, playback, transcripts, exports', a
   await see('#words .w .num');
   await page.click('#seg-show-low');
   await page.click('#seg-timing-native');
-  if (t.mock) await see('#words .flow');
+  if (t.mock) {
+    await see('#words .flow');
+    // The model knows where its last word starts but not where it ends.
+    await page.locator('#words .ws:not(.wave)').first().locator('.w').last().click();
+    await page.locator('#detail', { hasText: 'end not available' }).waitFor();
+    await see('#words .band');
+  }
   await page.click('#seg-timing-aligned');
   await page.locator('#threshold').fill('95');
   await see('#words .w.low');

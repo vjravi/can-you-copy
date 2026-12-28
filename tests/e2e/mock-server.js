@@ -65,7 +65,7 @@ export function createMock({ jobSeconds = 0.4 } = {}) {
         const text = bad ? `${w}x` : w;
         const confidence = noconf ? null : bad ? 0.34 : 0.93;
         if (bad) errors.sub += 1;
-        const native = job.position === 2 ? null : { start: step * i, end: step * i + step * 0.9 };
+        const native = job.position === 2 ? null : { start: step * i, end: i === ref.length - 1 ? null : step * i + step * 0.9 };
         words.push({
           text, norm: norm(text), confidence, tokens: noconf ? null : [{ text: ` ${text}`, logprob: Math.log(confidence) }],
           native, aligned: { start: step * i + 0.01, end: step * i + step * 0.9 }, op: bad ? 'sub' : 'ok', ref: w,

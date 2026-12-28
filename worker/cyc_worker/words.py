@@ -38,7 +38,7 @@ def decode_words(
     ids: Sequence[int],
     logprobs: Sequence[float],
     tokenizer,
-    times: Sequence[tuple[float, float]] | None = None,
+    times: Sequence[tuple[float, float | None]] | None = None,
 ) -> tuple[str, list[dict]]:
     """Text and words for generated token ids. Special tokens are dropped, with their scores."""
     special = set(tokenizer.all_special_ids)
@@ -60,7 +60,7 @@ def decode_words(
 def group_words(
     pieces: list[tuple[str, list[int]]],
     logprobs: Sequence[float],
-    times: Sequence[tuple[float, float]] | None = None,
+    times: Sequence[tuple[float, float | None]] | None = None,
 ) -> list[dict]:
     """Whitespace separated words, so punctuation stays with the word it is written against.
 
@@ -90,7 +90,8 @@ def group_words(
                 spoken = [n for n in used if any(c.isalnum() for c in pieces[n][0])] or used
                 indices = [i for n in spoken for i in pieces[n][1]]
                 begin = round(min(times[i][0] for i in indices), 3)
-                end = round(max(times[i][1] for i in indices), 3)
+                last = times[indices[-1]][1]
+                end = None if last is None else round(last, 3)
             words.append(
                 {
                     "text": text[start:pos],

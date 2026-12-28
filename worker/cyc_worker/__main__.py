@@ -95,6 +95,7 @@ def main(argv: list[str] | None = None) -> int:
         os.environ["OMP_NUM_THREADS"] = os.environ["MKL_NUM_THREADS"] = threads
         os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
         os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
+        os.environ["ORT_DISABLE_TELEMETRY"] = "1"  # onnxruntime reports usage to Microsoft
         result = run(request)
         path = write_result(request["out_dir"], result)
     except BaseException as exc:  # every failure must reach the runner as one event

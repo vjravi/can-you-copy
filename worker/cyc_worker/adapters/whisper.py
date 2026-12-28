@@ -12,24 +12,9 @@ from transformers import AutoProcessor, WhisperForConditionalGeneration
 from ..base import AsrAdapter
 from ..download import fetch
 from ..protocol import WorkerError, stage
+from ..timing import RATE, pauses, token_times, windows
 from ..torch_common import read_audio, setup, token_logprobs
 from ..words import decode_words
-
-RATE = 16000
-WINDOW = 30 * RATE
-
-
-def windows(audio):
-    """Cut audio longer than 30 s at the quietest point in the last 5 s of each window."""
-    start = 0
-    while len(audio) - start > WINDOW:
-        tail = audio[start + WINDOW - 5 * RATE : start + WINDOW]
-        step = RATE // 10
-        energy = [float((tail[i : i + step] ** 2).sum()) for i in range(0, len(tail), step)]
-        cut = start + WINDOW - 5 * RATE + energy.index(min(energy)) * step + step // 2
-        yield start / RATE, audio[start:cut]
-        start = cut
-    yield start / RATE, audio[start:]
 
 
 class WhisperAdapter(AsrAdapter):
@@ -96,17 +81,9 @@ class WhisperAdapter(AsrAdapter):
         logprobs = token_logprobs(scores, ids)
         times = None
         if self.has_times:
-            starts = out["token_timestamps"][0].tolist()[-len(ids) :]
+            onsets = out["token_timestamps"][0].tolist()[-len(ids) :]
             special = set(self.processor.tokenizer.all_special_ids)
-            ends = [duration] * len(ids)
-            following = duration
-            for i in range(len(ids) - 1, -1, -1):
-                ends[i] = following
-                if ids[i] not in special:
-                    following = starts[i]
-            times = [
-                (offset + min(s, duration), offset + min(max(s, e), duration))
-                for s, e in zip(starts, ends, strict=True)
-            ]
+            flags = [i in special for i in ids]
+            times = token_times(onsets, flags, pauses(audio), offset, duration)
         text, words = decode_words(ids, logprobs, self.processor.tokenizer, times)
         return text, words, detected

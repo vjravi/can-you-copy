@@ -1,7 +1,8 @@
 """VoxCPM2 voice cloning, through the voxcpm package.
 
 The model detects the language from the text. It runs at the dtype in its config
-(bfloat16). Its audio decoder is a pickle, loaded by the library with weights_only.
+(bfloat16), or float16 on a GPU without it. Its audio decoder is a pickle, loaded by the
+library with weights_only.
 """
 
 from __future__ import annotations
@@ -11,6 +12,8 @@ from pathlib import Path
 import soundfile
 import torch
 from voxcpm import VoxCPM
+from voxcpm.model import voxcpm as model_v1
+from voxcpm.model import voxcpm2 as model_v2
 
 from ..base import TtsAdapter
 from ..download import fetch
@@ -23,7 +26,10 @@ class VoxCpmAdapter(TtsAdapter):
 
     def load(self, request: dict) -> None:
         path = fetch(request["model"])
-        device, _ = setup(request, path)
+        device, dtype = setup(request, path)
+        if device.startswith("cuda") and dtype != torch.bfloat16:
+            # The library takes the dtype from the model's config, which says bfloat16.
+            model_v1.pick_runtime_dtype = model_v2.pick_runtime_dtype = lambda *_: "float16"
         stage("loading", 0.0, "Loading model")
         self.model = VoxCPM(
             voxcpm_model_path=path, enable_denoiser=False, optimize=False, device=device

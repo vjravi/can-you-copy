@@ -80,7 +80,8 @@ def ref_tokens(text: str) -> list[tuple[str, str]]:
 
 
 def _span(start, end) -> dict | None:
-    return None if start is None or end is None else {"start": start, "end": end}
+    """A word's time from the model. The end may be unknown when the start is not."""
+    return None if start is None else {"start": start, "end": end}
 
 
 def score_clip(reference: str, text: str, words: list[dict] | None) -> dict:

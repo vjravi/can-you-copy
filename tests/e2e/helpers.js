@@ -31,6 +31,9 @@ export async function setup() {
   const browser = await chromium.launch({
     executablePath: process.env.CYC_CHROME || undefined,
     args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${mic}`, '--autoplay-policy=no-user-gesture-required'],
+  }).catch((error) => {
+    mock?.server.close(); // An open server would keep the test process alive.
+    throw error;
   });
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, permissions: ['microphone'], acceptDownloads: true, baseURL: url });
   const page = await context.newPage();
