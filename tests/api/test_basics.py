@@ -50,6 +50,9 @@ def test_prompts_avoid_what_was_recorded_and_follow_the_file(client, tmp_path):
     ).raise_for_status()
     url = f"/api/prompts?language=de&character_id={person}"
     assert set(client.get(url).json()["sentences"]) == {*lines} - {lines[2]}
+    params = {"language": "de", "shown": lines[:1]}
+    for _ in range(10):
+        assert lines[0] not in client.get("/api/prompts", params=params).json()["sentences"]
     (folder / "de.txt").write_text(lines[0], "utf-8")
     assert client.get(url).json()["sentences"] == [lines[0]]
 

@@ -1,4 +1,6 @@
-from fastapi import APIRouter, HTTPException, Request
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query, Request
 
 from cyc import prompts, system
 from cyc.api import db_of, runner_of, settings_of
@@ -16,7 +18,12 @@ def get_system(request: Request):
 
 
 @router.get("/prompts")
-def get_prompts(request: Request, language: str = "en", character_id: str | None = None):
+def get_prompts(
+    request: Request,
+    language: str = "en",
+    character_id: str | None = None,
+    shown: Annotated[list[str] | None, Query()] = None,
+):
     if language not in LANGUAGES:
         raise HTTPException(404, "There are no prompt sentences for that language.")
     sentences = prompts.to_read(settings_of(request).sentences_dir, language)
@@ -33,4 +40,4 @@ def get_prompts(request: Request, language: str = "en", character_id: str | None
                 (character_id,),
             )
         ]
-    return {"language": language, "sentences": prompts.pick(sentences, said)}
+    return {"language": language, "sentences": prompts.pick(sentences, said + (shown or []))}

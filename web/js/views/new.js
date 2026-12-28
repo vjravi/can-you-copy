@@ -49,7 +49,7 @@ export async function show(ctx) {
     // The same sentences stay while a recording is under way. A new recording gets new ones.
     let pick = state.picks[key];
     if (!reuseId && pick?.set !== (set?.id ?? null)) {
-      pick = { set: set?.id ?? null, sentences: (await api.prompts(language, person.id)).sentences };
+      pick = { set: set?.id ?? null, sentences: (await api.prompts(language, person.id, pick?.sentences)).sentences };
     }
     if (mine !== version || !ctx.alive()) return;
     if (!reuseId) setPick(key, pick);
@@ -131,7 +131,7 @@ export async function show(ctx) {
       const made = recordPanel({
         sentences, language, clips: shown, locked, save, retext,
         onFresh: () => { reuseId = null; panel(); },
-        onNew: () => { player.stop(); setDraft(key, null); setPick(key, null); panel(); },
+        onNew: () => { player.stop(); setDraft(key, null); setPick(key, { set: 'replaced', sentences }); panel(); },
         onProgress: update,
       }, ctx);
       disposePanel = made.dispose;

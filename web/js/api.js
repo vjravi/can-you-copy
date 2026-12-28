@@ -34,7 +34,7 @@ export const api = {
   createCharacter: (body) => request('POST', '/api/characters', body),
   updateCharacter: (id, body) => request('PATCH', `/api/characters/${q(id)}`, body),
   deleteCharacter: (id) => request('DELETE', `/api/characters/${q(id)}`),
-  prompts: (language, characterId) => request('GET', `/api/prompts?language=${q(language)}&character_id=${q(characterId)}`),
+  prompts: (language, characterId, shown = []) => request('GET', `/api/prompts?language=${q(language)}&character_id=${q(characterId)}${shown.map((x) => `&shown=${q(x)}`).join('')}`),
   sets: (characterId) => request('GET', `/api/sets?character_id=${q(characterId)}`),
   set: (id) => request('GET', `/api/sets/${q(id)}`),
   createSet: (body) => request('POST', '/api/sets', body),

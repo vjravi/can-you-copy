@@ -83,7 +83,7 @@ JSON under `/api`. Errors are `{"detail": "Sentence a person can act on."}` with
 - Character: `{id, name, color, notes, consent, created_at, set_count, run_count}`
 
 **Prompts, sets and clips**
-- `GET /api/prompts?language=de&character_id=` -> `{language, sentences: [string]}`: five at random, those the character has recorded least often first. The page keeps them until the recording is used in a test or the user asks for new ones.
+- `GET /api/prompts?language=de&character_id=&shown=` -> `{language, sentences: [string]}`: five at random, those the character has recorded least often first. `shown` can repeat, and counts as recorded, so new sentences differ from those on screen. The page keeps them until the recording is used in a test or the user asks for new ones.
 - `GET /api/sets?character_id=` -> `[Set]` (without clips), `POST /api/sets` `{character_id, language, source, name?}`, `GET /api/sets/{id}` (with clips), `DELETE /api/sets/{id}`
 - Set: `{id, character_id, name, language, source, created_at, clip_count, duration_s, clips?: [Clip]}`
 - `POST /api/sets/{id}/clips` multipart `audio`, `transcript`, `position` -> Clip. Posting to a position that exists replaces it.
