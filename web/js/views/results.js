@@ -7,18 +7,21 @@ import { wordView } from './words.js';
 
 const kept = new Map(); // run id -> the choices made on this page
 
-export function tabs(run, active) {
-  const asr = run.jobs.some((j) => j.task === 'asr');
-  const tts = run.clone_count > 0;
-  if (!asr || !tts) return h('span');
-  return h('nav', { class: 'seg', 'aria-label': 'Result type' },
-    h('a', { id: 'tab-asr', href: `#/results/${run.id}`, 'aria-current': active === 'asr' && 'page' }, 'Speech recognition'),
-    h('a', { id: 'tab-tts', href: `#/clones/${run.id}`, 'aria-current': active === 'tts' && 'page' }, 'Voice clones'));
+/** The box around a run's results, with a tab on top for each kind of result it has. */
+export function resultBox(run, active, ...content) {
+  const asr = run.jobs.filter((j) => j.task === 'asr').length;
+  const tab = (kind, page, title, text) => h('a', { id: `tab-${kind}`, href: `#/${page}/${run.id}`, 'aria-current': active === kind && 'page' },
+    h('strong', null, title), h('span', { class: 'sub' }, text));
+  return h('div', { class: 'results' },
+    h('div', { class: 'tabrow' },
+      h('nav', { class: 'tabs', 'aria-label': 'Result type' },
+        asr > 0 && tab('asr', 'results', 'Speech recognition', plural(asr, 'model')),
+        (run.clone_count > 0 || active === 'tts') && tab('tts', 'clones', 'Voice cloning', plural(run.clone_count, 'voice'))),
+      h('div', { class: 'row' },
+        h('a', { class: 'btn', id: 'export-json', href: api.exportUrl(run.id, 'json'), download: '' }, 'Export JSON'),
+        h('a', { class: 'btn', id: 'export-pdf', href: api.exportUrl(run.id, 'pdf'), download: '' }, 'Export PDF'))),
+    h('div', { class: 'panel' }, content));
 }
-
-export const exportLinks = (run) => h('div', { class: 'row' },
-  h('a', { class: 'btn', id: 'export-json', href: api.exportUrl(run.id, 'json'), download: '' }, 'Export JSON'),
-  h('a', { class: 'btn', id: 'export-pdf', href: api.exportUrl(run.id, 'pdf'), download: '' }, 'Export PDF'));
 
 const rank = (a, b) => (a.metrics.errors.total - b.metrics.errors.total) || ((a.metrics.cer ?? 9) - (b.metrics.cer ?? 9));
 
@@ -146,7 +149,6 @@ export async function show(ctx) {
   const failed = all.filter((j) => !scored.includes(j));
   headline(ctx, run, scored);
 
-  const head = h('div', { class: 'row sp' }, tabs(run, 'asr'), exportLinks(run));
   const meta = h('p', { class: 'note' }, `${run.character.name}, ${languageName(run.language)}, ${when(run.created_at)}. `,
     run.language_mode === 'detect' ? 'Models detected the language.' : 'Models were told the language.');
   const problems = failed.length > 0 && h('ul', { class: 'failures' }, failed.map((j) =>
@@ -154,7 +156,7 @@ export async function show(ctx) {
 
   const runError = run.error && h('div', { class: 'alert', role: 'alert', id: 'run-error' }, h('p', null, run.error));
   if (!scored.length) {
-    swap(ctx.main, h('section', null, head, meta, runError, problems));
+    swap(ctx.main, resultBox(run, 'asr', h('section', null, meta, runError, problems)));
     return;
   }
 
@@ -171,8 +173,8 @@ export async function show(ctx) {
   const everything = h('details', { id: 'metadata', ontoggle: (e) => { if (e.target.open && !pre.textContent) pre.textContent = raw(); } },
     h('summary', null, 'All metadata'), pre);
 
-  swap(ctx.main,
-    h('section', null, head, meta, runError, summary(run, scored),
+  swap(ctx.main, resultBox(run, 'asr',
+    h('section', null, meta, runError, summary(run, scored),
       h('p', { class: 'note rn' }, 'The pale line beside each error rate shows its likely range.'),
       h('p', { class: 'note' }, 'A number written differently, such as “9” for “nine”, counts as an error.'),
       run.clips.length < 5 && h('p', { class: 'note' }, 'Fewer than five sentences gives a very wide range.'),
@@ -181,5 +183,5 @@ export async function show(ctx) {
     text.root,
     h('section', null, h('h2', null, 'Models in detail'), modelDetails(scored),
       h('p', { class: 'note' }, 'Mean confidence is for reading one model. It does not rank models against each other.'),
-      everything));
+      everything)));
 }

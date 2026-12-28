@@ -72,8 +72,6 @@ main:focus,h1:focus{outline:0}
 a.btn,label.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}
 .btn.plain{margin:0;padding-inline:10px}.btn.mini{min-width:44px;padding:0;font-size:16px}
 .btn.danger{background:var(--cor);border-color:var(--cor);color:#fff}
-.seg a{display:inline-flex;align-items:center;padding:6px 15px;min-height:44px;border-radius:8px;color:var(--soft);font-weight:500;text-decoration:none}
-.seg a[aria-current]{background:#fff;color:var(--pet);font-weight:600;box-shadow:0 1px 4px #0f566326}
 .seg button{min-height:44px}
 input[type=text],input[type=search]{min-height:44px;border:1px solid #b9cbce;border-radius:10px;background:#fff;padding:6px 12px;width:100%;max-width:280px}
 select{max-width:100%}
@@ -144,6 +142,14 @@ label.f input[type=text],label.f input[type=search],label.f select{flex:1}
 .state .spin{display:inline-block;width:14px;height:14px;border-width:2px;margin-right:8px;vertical-align:-2px}
 
 /* results */
+.tabrow{display:flex;flex-wrap:wrap-reverse;gap:14px 16px;align-items:center;justify-content:space-between}
+.tabs{display:flex;gap:8px;align-self:flex-end;margin-bottom:-1px}
+.tabs a{display:grid;min-width:210px;padding:13px 24px 15px;border:1px solid var(--line);border-top:3px solid transparent;border-radius:14px 14px 0 0;background:var(--tint);color:var(--soft);text-decoration:none}
+.tabs a:hover{color:var(--pet)}
+.tabs strong{font-size:18px;font-weight:600}
+.tabs a[aria-current]{position:relative;background:#fff;border-color:var(--mid);border-top-color:var(--pet);border-bottom-color:#fff;color:var(--pet)}
+.panel{display:grid;grid-template-columns:minmax(0,1fr);gap:48px;padding:30px;border:1px solid var(--mid);border-radius:0 18px 18px 18px}.panel>section{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.panel>section>div:empty{display:none}
 td{overflow-wrap:anywhere}td .sub{font-weight:400}
 .failures{margin:0;padding:0;list-style:none;color:var(--cor)}.failures li{padding:6px 0;overflow-wrap:anywhere}
 .lane .ws{justify-self:start;width:100%}
@@ -183,6 +189,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere}
   .menu a,.menu span{padding-inline:8px;font-size:15px}
   .rib li>a,.rib li>span{grid-template-columns:38px 1fr;gap:9px}
   .indent{padding-left:0}
+  .tabs{width:100%}.tabs a{flex:1;min-width:0;padding:10px 12px 12px}.tabs strong{font-size:16px}.panel{padding:18px 14px;border-radius:0 0 18px 18px}
   .up,.now{padding:18px}.ctl,.det{padding-inline:14px}.tl{padding-inline:14px}
   .voice{padding:16px}.q{justify-content:flex-start}
   .dots button{width:44px}

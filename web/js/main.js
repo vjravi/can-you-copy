@@ -40,8 +40,7 @@ function target(name) {
   const latest = state.latest;
   if (name === 'models') return state.setId ? `#/models/${state.setId}` : null;
   if (name === 'run') return latest ? `#/run/${latest.id}` : null;
-  if (name === 'results') return latest && (latest.asr || latest.active) ? `#/${latest.active ? 'run' : 'results'}/${latest.id}` : null;
-  if (name === 'clones') return latest?.tts ? `#/clones/${latest.id}` : null;
+  if (name === 'results') return latest ? `#/${latest.active ? 'run' : latest.asr || !latest.tts ? 'results' : 'clones'}/${latest.id}` : null;
   return `#/${name}`;
 }
 
@@ -49,12 +48,12 @@ export function drawShell() {
   const here = route.name;
   const item = (name, label) => {
     const href = target(name);
-    const current = name === here || (name === 'new' && (here === 'models' || here === 'run'));
+    const current = name === here || (name === 'new' && (here === 'models' || here === 'run')) || (name === 'results' && here === 'clones');
     return href
       ? h('a', { id: `menu-${name}`, href, 'aria-current': current && 'page' }, label)
       : h('span', { id: `menu-${name}`, role: 'link', 'aria-disabled': 'true' }, label);
   };
-  swap(el('menu'), item('new', 'New test'), item('results', 'Results'), item('clones', 'Voice clones'), item('history', 'History'));
+  swap(el('menu'), item('new', 'New test'), item('results', 'Results'), item('history', 'History'));
 
   const step = here === 'clones' ? 'results' : here;
   const full = here === 'new';

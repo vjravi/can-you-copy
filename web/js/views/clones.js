@@ -5,7 +5,7 @@ import { fixed, NA } from '../format.js';
 import { state, noteRun, isActive } from '../state.js';
 import * as player from '../player.js';
 import { waveform } from '../waveform.js';
-import { tabs, exportLinks } from './results.js';
+import { resultBox } from './results.js';
 
 const SCORES = [['like_me', 'Sounds like me'], ['natural', 'Sounds natural'], ['overall', 'Overall']];
 const rated = (c) => SCORES.every(([key]) => c.rating?.[key]);
@@ -76,10 +76,7 @@ export async function show(ctx) {
         reveal.disabled = false;
       }
     }, { kind: 'go', id: 'reveal', disabled: done < data.clones.length });
-    swap(top, tabs(run, 'tts'),
-      h('div', { class: 'row' },
-        !data.revealed && [h('span', { id: 'progress', role: 'status' }, `${done} of ${data.clones.length} rated`), reveal],
-        exportLinks(run)));
+    swap(top, !data.revealed && [h('span', { id: 'progress', role: 'status' }, `${done} of ${data.clones.length} rated`), reveal]);
   }
 
   function voice(clone) {
@@ -141,7 +138,7 @@ export async function show(ctx) {
 
   const voices = h('div', { class: 'voices' });
   const real = data.reference_audio_url && button('Play my recording', (e) => player.toggle(data.reference_audio_url, e.currentTarget), { id: 'play-real' });
-  swap(ctx.main,
+  swap(ctx.main, resultBox(run, 'tts',
     h('section', null, top, status, outcome),
     h('section', null,
       h('p', { class: 'say-clone' }, 'Every clone says: ', h('span', { lang: run.language, id: 'clone-text' }, `“${data.text}”`)),
@@ -152,7 +149,7 @@ export async function show(ctx) {
         : 'Every clone says this same sentence. With one clip it is also what they learn from. Add a second clip next time for a fairer comparison.'),
       voices,
       h('p', { class: 'note' }, '1 is poor and 5 is excellent.'),
-      failures.length > 0 && h('ul', { class: 'failures' }, failures.map((j) => h('li', null, h('strong', null, j.model.name), ` did not finish. ${j.message || ''}`)))));
+      failures.length > 0 && h('ul', { class: 'failures' }, failures.map((j) => h('li', null, h('strong', null, j.model.name), ` did not finish. ${j.message || ''}`))))));
   heading();
   draw();
 }

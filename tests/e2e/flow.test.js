@@ -262,7 +262,10 @@ test('the highlight slider can be dragged with the mouse', async () => {
 });
 
 test('blind rating, then reveal', async () => {
+  assert.equal(await page.locator('#tab-asr[aria-current=page]').count(), 1);
   await page.click('#tab-tts');
+  await see('#tab-tts[aria-current=page]');
+  assert.equal(await page.locator('#menu-results[aria-current=page]').count(), 1);
   await see('.voice');
   const voices = await page.locator('.voice').count();
   assert.ok(voices >= 1);
