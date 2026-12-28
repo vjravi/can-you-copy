@@ -67,7 +67,7 @@ SQLite in WAL mode with foreign keys on. Migrations are numbered SQL files in `a
 | `clones` | id, job_id, run_id, label, path, text, duration_s, similarity, misheard, like_me, natural, overall, notes |
 | `settings` | key, value |
 
-Deleting a character deletes its sets, clips, runs, clones and files.
+Runs keep their own copy of the clip audio. Deleting a set deletes its runs; deleting a character deletes its sets, clips, runs, clones and files.
 
 Run and job statuses: `queued`, `running`, `done`, `failed`, `cancelled`. A run is `done` if at least one job finished. Jobs left `running` by a restart become `failed` with a message; queued ones resume.
 
@@ -87,7 +87,7 @@ JSON under `/api`. Errors are `{"detail": "Sentence a person can act on."}` with
 - `GET /api/sets?character_id=` -> `[Set]` (without clips), `POST /api/sets` `{character_id, language, source, name?}`, `GET /api/sets/{id}` (with clips), `DELETE /api/sets/{id}`
 - Set: `{id, character_id, name, language, source, created_at, clip_count, duration_s, clips?: [Clip]}`
 - `POST /api/sets/{id}/clips` multipart `audio`, `transcript`, `position` -> Clip. Posting to a position that exists replaces it.
-- Clip: `{id, position, transcript, duration_s, audio_url}`
+- Clip: `{id, position, transcript, duration_s, audio_url}`. Positions start at 0. Replacing a clip gives it a new id.
 - `PATCH /api/clips/{id}` `{transcript}`, `DELETE /api/clips/{id}`, `GET /api/clips/{id}/audio`, `GET /api/clips/{id}/peaks?n=300` -> `{duration_s, peaks: [0..1]}`
 
 **Models**
@@ -98,15 +98,15 @@ JSON under `/api`. Errors are `{"detail": "Sentence a person can act on."}` with
 - Model: `{id, name, task: "asr"|"tts", summary, adapter: string|null, env: string|null, status: "tested"|"compatible"|"unsupported", origin: "bundled"|"huggingface", languages: [code]|null, params, download_gb, memory_gb, license, restricted, gated, downloads, likes, revision, confidence: "word"|"derived"|"none"|"todo", boundaries: "native"|"aligner", evidence: {text, url, date}|null, downloaded, recommended, fit: {state: "fits"|"slow"|"wont_fit"|"unknown", reason}}`
 
 **Runs**
-- `POST /api/runs` `{set_id, model_ids, language_mode: "set"|"detect", accepted_licenses: [model id]}` -> Run. 409 if a cloning model is chosen without consent, or a restricted license is not accepted.
+- `POST /api/runs` `{set_id, model_ids, language_mode: "set"|"detect", accepted_licenses: [model id], override_fit: bool}` -> Run. 409 if a cloning model is chosen without consent, or a restricted license is not accepted, or a model will not fit and `override_fit` is false.
 - `GET /api/runs?character_id=` -> `[RunSummary]`, `GET /api/runs/{id}` -> Run, `DELETE /api/runs/{id}`, `POST /api/runs/{id}/cancel`
 - RunSummary: `{id, character: {id, name, color}, language, status, created_at, finished_at, model_count, best: {name, wer}|null}`
-- Run: `RunSummary` plus `{language_mode, clips: [Clip + reference], jobs: [Job], revealed, clone_count}`
+- Run: `RunSummary` plus `{language_mode, started_at, error, stage: "aligning"|"comparing_voices"|null, clips: [Clip + reference (transcript text)], jobs: [Job], revealed, clone_count}`. `stage` covers the work after the last job. `clone_count` stays 0 until the run finishes, so arrival order cannot reveal a model.
 - Job: `{id, model: {id, name, license, confidence, boundaries}, task, status, stage, progress, message, metrics, result}`. For cloning jobs, `metrics` and `result` stay null until reveal.
 - The UI polls `GET /api/runs/{id}` once a second while a run is active.
 
 **Clones**
-- `GET /api/runs/{id}/clones` -> `{revealed, reference_clip_id, text, clones: [{id, label, audio_url, duration_s, rating: {like_me, natural, overall, notes}, model?, similarity?, misheard?, realtime_factor?}]}`. Optional fields appear only after reveal. Labels are "Voice A" and so on, in random order.
+- `GET /api/runs/{id}/clones` -> `{revealed, reference_clip_id, text, clones: [{id, label, audio_url, duration_s, rating: {like_me, natural, overall, notes}, model?, similarity?, misheard?, realtime_factor?}]}`. Optional fields appear only after reveal; `model` has the shape of `Job.model`. `reference_clip_id` is the held-out clip. Labels are "Voice A" and so on, in random order.
 - `PUT /api/clones/{id}/rating` `{like_me, natural, overall: 1..5|null, notes}`; 409 after reveal
 - `POST /api/runs/{id}/reveal`; 409 until every clone has three scores
 - `GET /api/clones/{id}/audio`, `GET /api/clones/{id}/peaks?n=`
@@ -126,7 +126,7 @@ JSON under `/api`. Errors are `{"detail": "Sentence a person can act on."}` with
 }]}
 ```
 
-`metrics`: `{wer, wer_low, wer_high, cer, errors: {sub, del, ins, total}, ref_words, load_s, inference_s, audio_s, realtime_factor, peak_memory_gb, device, mean_confidence, language_correct}`. Anything unknown is `null`, never `0`.
+`metrics`: `{wer, wer_low, wer_high, cer, errors: {sub, del, ins, total}, ref_words, load_s, inference_s, audio_s, realtime_factor, peak_memory_gb, device, mean_confidence, language_correct}`. Anything unknown is `null`, never `0`. `missed[].after_word` is -1 before the first word.
 
 ## Worker protocol
 
@@ -134,13 +134,14 @@ The runner starts `/data/envs/<env>/bin/python -m cyc_worker --request <file>` w
 
 Request:
 ```json
-{"task": "asr"|"tts"|"align"|"similarity", "adapter": "whisper", "model": {"id": "...", "revision": "..."},
+{"task": "asr"|"tts"|"align"|"similarity", "adapter": "whisper", "model": {"id": "...", "revision": "...", "files": ["*.json", "model.safetensors"]},
  "device": "cpu", "threads": 4, "language": "de" | null, "out_dir": "...",
  "clips": [{"id": "...", "wav": "...", "wav_16k": "...", "transcript": "..."}],
  "synth": [{"id": "...", "text": "..."}], "pairs": [{"id": "...", "a": "...", "b": "..."}],
  "texts": [{"id": "...", "clip_id": "...", "words": ["..."]}]}
 ```
 
+- `model.files` is an optional list of file name patterns. Only matching files are downloaded, because some repos hold far more than we load.
 - Progress goes to stdout, one JSON object per line: `{"event": "stage", "stage": "downloading"|"loading"|"running", "progress": 0.0, "message": "..."}`. Lines that are not JSON are logs.
 - The last event is `{"event": "result", "path": "<out_dir>/result.json"}` or `{"event": "error", "kind": "memory"|"download"|"access"|"unsupported"|"crash", "message": "..."}`.
 - Result files: `asr` -> `{load_s, peak_memory_gb, clips: [{clip_id, text, language, inference_s, words: [{text, start, end, confidence, tokens}]}]}`; `tts` -> `{load_s, peak_memory_gb, outputs: [{id, path, inference_s, duration_s}]}`; `align` -> `{texts: [{id, words: [{start, end} | null]}]}`; `similarity` -> `{pairs: [{id, score}]}`.

@@ -1,0 +1,17 @@
+services:
+  app:
+    build: .
+    image: can-you-copy
+    ports:
+      - "127.0.0.1:${PORT:-8000}:8000" # this machine only
+    volumes:
+      - data:/data
+    environment:
+      CYC_ACCEL: cpu
+      CYC_THREADS: ${CYC_THREADS:-}
+      HF_TOKEN: ${HF_TOKEN:-}
+    restart: unless-stopped
+    init: true
+
+volumes:
+  data:

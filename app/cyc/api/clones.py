@@ -1,0 +1,89 @@
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+
+from cyc import audio, views
+from cyc.api import db_of, one, settings_of
+
+router = APIRouter()
+Score = Annotated[int, Field(ge=1, le=5)] | None
+
+
+class Rating(BaseModel):
+    like_me: Score = None
+    natural: Score = None
+    overall: Score = None
+    notes: str = Field("", max_length=2000)
+
+
+def _run(con, run_id: str):
+    return one(con, f"{views.RUN_SELECT} WHERE r.id = ?", (run_id,), "run")
+
+
+@router.get("/runs/{run_id}/clones")
+def get_clones(run_id: str, request: Request):
+    with db_of(request).connect() as con:
+        return views.clones_json(con, _run(con, run_id))
+
+
+@router.put("/clones/{clone_id}/rating")
+def rate_clone(clone_id: str, body: Rating, request: Request):
+    with db_of(request).connect() as con:
+        clone = one(
+            con,
+            "SELECT k.run_id, r.revealed FROM clones k JOIN runs r ON r.id = k.run_id "
+            "WHERE k.id = ?",
+            (clone_id,),
+            "clone",
+        )
+        if clone["revealed"]:
+            raise HTTPException(409, "Ratings are locked once the models are revealed.")
+        con.execute(
+            "UPDATE clones SET like_me = ?, natural = ?, overall = ?, notes = ? WHERE id = ?",
+            (body.like_me, body.natural, body.overall, body.notes, clone_id),
+        )
+    return body
+
+
+@router.post("/runs/{run_id}/reveal")
+def reveal(run_id: str, request: Request):
+    with db_of(request).connect() as con:
+        run = _run(con, run_id)
+        if run["status"] in views.ACTIVE:
+            raise HTTPException(409, "Wait for the run to finish.")
+        total, unrated = con.execute(
+            "SELECT COUNT(*), "
+            "COALESCE(SUM(like_me IS NULL OR natural IS NULL OR overall IS NULL), 0) "
+            "FROM clones WHERE run_id = ?",
+            (run_id,),
+        ).fetchone()
+        if not total:
+            raise HTTPException(409, "This run has no cloned voices.")
+        if unrated:
+            raise HTTPException(409, "Give every voice all three scores first.")
+        con.execute("UPDATE runs SET revealed = 1 WHERE id = ?", (run_id,))
+        return views.clones_json(con, _run(con, run_id))
+
+
+def _clone_path(request: Request, clone_id: str):
+    with db_of(request).connect() as con:
+        row = one(con, "SELECT path FROM clones WHERE id = ?", (clone_id,), "clone")
+    path = settings_of(request).data_dir / row["path"]
+    if not path.is_file():
+        raise HTTPException(404, "The audio for this voice is missing.")
+    return path
+
+
+@router.get("/clones/{clone_id}/audio")
+def clone_audio(clone_id: str, request: Request):
+    return FileResponse(_clone_path(request, clone_id), media_type="audio/wav")
+
+
+@router.get("/clones/{clone_id}/peaks")
+def clone_peaks(clone_id: str, request: Request, n: int = 300):
+    try:
+        return audio.peaks(_clone_path(request, clone_id), min(max(n, 1), 4000))
+    except (audio.wave.Error, EOFError, audio.AudioError):
+        raise HTTPException(404, "The waveform is not available for this voice.") from None
