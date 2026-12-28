@@ -21,6 +21,7 @@ CYC_REAL=1 CYC_WORKER_PYTHON=<python> .venv/bin/pytest tests/real
 - Never put details of anyone's personal machine in the repo: no hostnames, hardware models, home paths or benchmark logs that name them. Say "CPU" or "NVIDIA GPU".
 - Never commit recordings, databases, model weights or tokens.
 - `trust_remote_code` only for bundled models at a pinned revision.
+- Start the app with `./start.sh`, and document only that. Compose alone does not look for a GPU.
 - The app process never imports torch or any model library. That belongs in `worker/`.
 - One worker at a time. Do not add parallel model runs.
 - Keep the container usable on a CPU with 8 GB of memory.

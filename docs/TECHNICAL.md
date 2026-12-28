@@ -6,7 +6,7 @@ This document is the contract between the parts of the system. If code and this 
 
 ## Goals
 
-- `./start.sh` is the whole installation. If a test container can see an NVIDIA GPU, it copies `compose.gpu.yaml` to `compose.override.yaml` (not in git), so plain `docker compose up` uses the GPU from then on. Compose cannot decide this itself: asking for a GPU that is not there is an error. `./start.sh --cpu` removes the copy. `CYC_ACCEL` is `auto`, `cpu` or `cuda`; `auto` uses the GPU if the container has one. `gpu_unused` in `/api/system` is true when the host has an NVIDIA driver but the app was started for the CPU. One container, no accounts, no cloud services.
+- `./start.sh` is the whole installation and the only documented way to start. If a test container can see an NVIDIA GPU, it copies `compose.gpu.yaml` to `compose.override.yaml` (not in git) and Compose reads that. Compose cannot decide this itself: asking for a GPU that is not there is an error, so on a fresh clone it would run on the CPU without looking. `./start.sh --cpu` removes the copy. `CYC_ACCEL` is `auto`, `cpu` or `cuda`; `auto` uses the GPU if the container has one. `gpu_unused` in `/api/system` is true when the host has an NVIDIA driver but the app was started for the CPU. One container, no accounts, no cloud services.
 - Useful on a CPU with 8 GB of memory. An NVIDIA GPU is optional.
 - Honest numbers: never invent a score, always say where one came from.
 - Adding a model family means adding one adapter, not touching the app.

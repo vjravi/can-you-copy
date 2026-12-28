@@ -1,3 +1,4 @@
+# Start with ./start.sh, which looks for an NVIDIA GPU. This file alone does not.
 services:
   app:
     build: .
