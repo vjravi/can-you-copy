@@ -1,0 +1,20 @@
+# Start with ./start.sh, which looks for an NVIDIA GPU. This file alone does not.
+services:
+  app:
+    build: .
+    image: can-you-copy
+    ports:
+      - "127.0.0.1:${PORT:-8000}:8000" # this machine only
+    volumes:
+      - data:/data
+      - ./sentences:/srv/sentences:ro,z # edits show without a restart
+    environment:
+      CYC_ACCEL: ${CYC_ACCEL:-auto} # auto, cpu or cuda
+      NVIDIA_VISIBLE_DEVICES: all # enough where NVIDIA is Docker's default runtime
+      CYC_THREADS: ${CYC_THREADS:-}
+      HF_TOKEN: ${HF_TOKEN:-}
+    restart: unless-stopped
+    init: true
+
+volumes:
+  data:

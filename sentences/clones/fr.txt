@@ -1,0 +1,9 @@
+# French sentences for the cloned voices to say. One per line.
+# Keep them different from ../fr.txt, so a clone says something you have not recorded.
+
+La boulangerie du coin n'a plus de pain frais avant même que les gens se lèvent.
+Mon voisin joue du piano si doucement qu'on ne l'entend que dans le jardin.
+Nous avons suivi le petit chemin jusqu'au port et attendu le ferry.
+Personne ne savait où était la clé, alors nous sommes passés par la fenêtre de la cuisine.
+Ce matin, une fine couche de givre couvrait les vélos devant la bibliothèque.
+Elle a plié la carte, a souri et a dit que nous allions dans la mauvaise direction.

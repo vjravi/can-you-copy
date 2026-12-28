@@ -1,0 +1,12 @@
+# Qwen3-TTS Base. qwen-tts needs Transformers 4.
+qwen-tts==0.1.1
+torch==2.11.0
+torchaudio==2.11.0
+transformers==4.57.3
+accelerate==1.12.0
+huggingface-hub==0.36.2
+numpy==2.3.5
+soundfile==0.14.0
+soxr==1.0.0
+librosa==0.11.0
+onnxruntime==1.32.0

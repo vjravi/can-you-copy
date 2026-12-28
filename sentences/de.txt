@@ -1,0 +1,54 @@
+# German sentences to read aloud. One per line. Each new recording shows five at random.
+# Edit, add or remove lines, then reload the page. Lines that start with # are ignored.
+# Write numbers as words, or leave them out: "9" for "nine" counts as an error.
+
+Bitte schicken Sie mir die Unterlagen noch vor Donnerstagnachmittag.
+Das Wetter in München änderte sich schnell, also nahmen wir den früheren Zug.
+Können Sie die letzte Nachricht wiederholen und langsam vorlesen?
+Die Geschwindigkeitsbegrenzung auf der Straße gilt erst ab morgen früh.
+Ich möchte das lieber einmal aufnehmen als zweimal erklären.
+Der Schlüssel zum Gartenhäuschen hängt neben der Küchentür.
+Meine Großmutter backt jeden Sonntag einen Apfelkuchen mit Zimt.
+Warum klemmt der Drucker immer, wenn ich es eilig habe?
+Die Straßenbahn war überfüllt, trotzdem sagte niemand ein Wort.
+Vor der Prüfung solltest du unbedingt ausreichend schlafen.
+Ein kräftiger Windstoß wehte die Zeitungen über den Marktplatz.
+Könnten Sie bitte das Fenster schließen, es zieht fürchterlich.
+Die Krankenversicherung übernimmt nur einen Teil der Kosten.
+Nach dem Gewitter roch die Luft herrlich frisch.
+Der Schornsteinfeger kommt am Dienstag zwischen Frühstück und Mittagessen.
+Wir müssen die Küchenschränke noch einmal genau ausmessen.
+Das Museum schließt an Feiertagen früher als gewöhnlich.
+Jürgen vergaß seinen Regenschirm im Wartezimmer.
+Die Kinder flüsterten während der gesamten Theatervorstellung.
+Wo finde ich hier in der Nähe eine geöffnete Apotheke?
+Für das Rezept brauchen wir Knoblauch, Ingwer und geräuchertes Paprikapulver.
+Der Bahnübergang bleibt wegen Bauarbeiten bis übermorgen gesperrt.
+Sie reparierte die alte Wanduhr mit einem winzigen Schraubenzieher.
+Hinter der Brücke biegen Sie links ab und folgen den Schildern zum Bahnhof.
+Unsere Nachbarn sind verreist, deshalb gießen wir ihre Tomaten.
+Der Zeuge sollte etwas lauter und deutlicher sprechen.
+Die Fußgängerzone war am Samstagvormittag erstaunlich leer.
+Möchten Sie lieber am Fenster oder am Gang sitzen?
+Dichter Nebel zog vom Meer herüber und verschluckte die Fischerboote.
+Die Suppe war versalzen, also gab er eine geschälte Kartoffel hinzu.
+Bewahren Sie den Kassenzettel auf, falls die Schuhe nicht passen.
+Der Tischler wählte Eichenholz, weil es Feuchtigkeit gut verträgt.
+Jedes Frühjahr kehren die Störche auf denselben schiefen Schornstein zurück.
+Das Orchester probte den letzten Satz, bis er vollkommen klang.
+Man hört den Wasserfall lange, bevor man ihn sieht.
+Die Softwareaktualisierung hat den Fehler behoben, aber das Menü verändert.
+Schon wieder hat jemand seinen Lieferwagen vor unserer Garage geparkt.
+Der Zahnarzt empfahl eine weichere Bürste und etwas mehr Geduld.
+Im Kühlschrank steht noch genügend Käse für das Abendbrot.
+Wann fährt die letzte Fähre von der Insel zurück?
+Der Weg hinter der Kapelle wird ziemlich steil und rutschig.
+Die Wissenschaftlerin beantwortete geduldig alle Fragen des Publikums.
+Ein fröhlicher Hund begleitete uns bis zum Dorfplatz.
+Bitte wählen Sie ein sicheres Passwort und verraten Sie es niemandem.
+Der Wetterbericht kündigt Schneeregen und überfrierende Nässe an.
+Das Bewerbungsgespräch verlief überraschend angenehm.
+Trotz der dunklen Wolken fand das Straßenfest statt.
+Die Feuerwehr löschte den Brand innerhalb kürzester Zeit.
+Ich hätte gern ein Stück Käsekuchen und einen großen Kaffee.
+Zwischen den Büchern lag eine vergilbte Ansichtskarte aus Österreich.

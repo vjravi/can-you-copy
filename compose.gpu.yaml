@@ -1,0 +1,15 @@
+# NVIDIA GPU. Needs the NVIDIA Container Toolkit on the host.
+# If Docker can use the GPU, start.sh copies this to compose.override.yaml, which
+# `docker compose` reads by itself.
+services:
+  app:
+    environment:
+      CYC_ACCEL: ${CYC_ACCEL:-cuda}
+    shm_size: 2gb
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

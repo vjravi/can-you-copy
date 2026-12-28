@@ -1,0 +1,34 @@
+# Italian sentences to read aloud. One per line. Each new recording shows five at random.
+# Edit, add or remove lines, then reload the page. Lines that start with # are ignored.
+# Write numbers as words, or leave them out: "9" for "nine" counts as an error.
+
+Per favore, mandami il rapporto trimestrale entro giovedì pomeriggio.
+Il tempo a Forlì è cambiato in fretta, così abbiamo preso il treno precedente.
+Puoi ripetere l’ultimo messaggio e rileggerlo più lentamente?
+La sua accurata ricerca negli archivi è durata quasi tutto l'inverno.
+Preferisco registrarlo una volta piuttosto che spiegarlo due volte.
+La chiave del giardino è appesa accanto alla porta della cucina.
+Mia nonna prepara una torta di mele ogni domenica.
+Perché la stampante si blocca sempre quando ho fretta?
+Una forte raffica di vento ha sparso i giornali per la piazza.
+Potrebbe chiudere la finestra, per favore?
+Dopo il temporale l'aria aveva un profumo meraviglioso.
+Il museo chiude prima nei giorni festivi.
+Dove posso trovare una farmacia aperta qui vicino?
+Giri a sinistra dopo il ponte e segua i cartelli fino alla stazione.
+I nostri vicini sono in viaggio, quindi annaffiamo i loro pomodori.
+Il giudice ha chiesto al testimone di parlare più chiaramente.
+Preferisce sedersi vicino al finestrino o al corridoio?
+La zuppa era troppo salata, così ha aggiunto una patata sbucciata.
+Conservi lo scontrino nel caso le scarpe non vadano bene.
+Ogni primavera le cicogne ritornano sullo stesso camino.
+L'orchestra ha provato l'ultimo movimento fino alla perfezione.
+La cascata si sente molto prima di vederla.
+Qualcuno ha parcheggiato di nuovo il furgone davanti al nostro garage.
+A che ora parte l'ultimo traghetto dall'isola?
+Il sentiero diventa ripido e scivoloso dietro la cappella.
+Un cane allegro ci ha accompagnati fino al paese.
+L'aggiornamento ha corretto l'errore, ma ha cambiato il menù.
+I bambini hanno bisbigliato per tutto lo spettacolo.
+Lei ha riparato il vecchio orologio con un minuscolo cacciavite.
+Nonostante le nuvole scure, la festa si è svolta all'aperto.

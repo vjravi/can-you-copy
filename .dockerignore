@@ -1,0 +1,11 @@
+# Only what the image copies.
+*
+!app
+!web
+!worker
+!sentences
+**/__pycache__
+**/*.pyc
+**/*.egg-info
+**/.DS_Store
+app/build

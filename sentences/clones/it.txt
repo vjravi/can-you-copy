@@ -1,0 +1,9 @@
+# Italian sentences for the cloned voices to say. One per line.
+# Keep them different from ../it.txt, so a clone says something you have not recorded.
+
+Il panificio all'angolo finisce il pane fresco prima che la gente si svegli.
+Il mio vicino suona il pianoforte così piano che si sente solo dal giardino.
+Abbiamo seguito il sentiero stretto fino al porto e aspettato il traghetto.
+Nessuno ricordava dove fosse la chiave, così siamo entrati dalla finestra della cucina.
+Stamattina un sottile strato di brina copriva le biciclette davanti alla biblioteca.
+Lei ha piegato la mappa, ha sorriso e ha detto che stavamo andando nella direzione sbagliata.

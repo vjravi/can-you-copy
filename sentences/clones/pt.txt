@@ -1,0 +1,9 @@
+# Portuguese sentences for the cloned voices to say. One per line.
+# Keep them different from ../pt.txt, so a clone says something you have not recorded.
+
+A padaria da esquina fica sem pão fresco antes de as pessoas acordarem.
+O meu vizinho toca piano tão baixinho que só se ouve no jardim.
+Seguimos o caminho estreito até ao porto e esperámos pelo barco.
+Ninguém se lembrava onde estava a chave, por isso entrámos pela janela da cozinha.
+Esta manhã uma fina camada de geada cobria as bicicletas em frente à biblioteca.
+Ela dobrou o mapa, sorriu e disse que íamos na direção errada.

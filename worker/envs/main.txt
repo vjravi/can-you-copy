@@ -1,0 +1,15 @@
+# All speech recognition, the shared aligner and speaker similarity.
+# The app supplies the torch package index.
+torch==2.11.0
+torchaudio==2.11.0
+transformers==5.27.1
+huggingface-hub==2.8.0
+tokenizers==0.23.3
+safetensors==0.8.0
+accelerate==1.16.0
+numpy==2.3.5
+soundfile==0.14.0
+soxr==1.2.0
+librosa==1.0.1
+sentencepiece==0.2.3
+onnxruntime==1.32.0

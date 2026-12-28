@@ -1,5 +1,6 @@
 /data/
 .env
+/compose.override.yaml
 .venv/
 __pycache__/
 *.pyc
@@ -11,3 +12,4 @@ test-results/
 playwright-report/
 .DS_Store
 .claude/settings.local.json
+*.egg-info/

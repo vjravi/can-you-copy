@@ -1,0 +1,9 @@
+# Spanish sentences for the cloned voices to say. One per line.
+# Keep them different from ../es.txt, so a clone says something you have not recorded.
+
+La panadería de la esquina se queda sin pan antes de que la gente se levante.
+Mi vecino toca el piano tan bajito que solo se oye desde el jardín.
+Seguimos el camino estrecho hasta el puerto y esperamos el barco.
+Nadie recordaba dónde estaba la llave, así que entramos por la ventana de la cocina.
+Esta mañana una fina capa de escarcha cubría las bicicletas frente a la biblioteca.
+Ella dobló el mapa, sonrió y dijo que íbamos en la dirección equivocada.
