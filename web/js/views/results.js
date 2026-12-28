@@ -173,6 +173,7 @@ export async function show(ctx) {
   swap(ctx.main,
     h('section', null, head, meta, runError, summary(run, scored),
       h('p', { class: 'note rn' }, 'The pale line beside each error rate shows its likely range.'),
+      h('p', { class: 'note' }, 'A number written differently, such as “9” for “nine”, counts as an error.'),
       run.clips.length < 5 && h('p', { class: 'note' }, 'Fewer than five sentences gives a very wide range.'),
       problems),
     wordView(run, scored, ui, ctx, text.draw),

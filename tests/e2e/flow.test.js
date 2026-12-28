@@ -75,7 +75,7 @@ test('record takes with the fake microphone, play, redo and edit the text', asyn
   });
   assert.equal(peaks.head, 'RIFF');
   assert.ok(peaks.top > 1000, `recording is silent: ${peaks.top}`);
-  assert.ok(peaks.seconds > 0.8 && peaks.seconds < 3, `odd length ${peaks.seconds}`);
+  assert.ok(peaks.seconds >= 1.15 && peaks.seconds < 3, `odd length ${peaks.seconds}`);
   await page.click('#play-take');
   await see('#play-take:has-text("Stop")');
   await takeRecording();

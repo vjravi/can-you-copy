@@ -1,0 +1,55 @@
+<p align="center"><img src="mock/logo.svg" width="72" alt=""></p>
+<h1 align="center">Can You Copy</h1>
+<p align="center">Test speech models with your own voice, on your own computer.</p>
+
+Record or upload a few sentences, pick models from Hugging Face, and see what each one heard, how confident it was about every word, and how well it can clone your voice.
+
+## Quick start
+
+You need [Docker](https://docs.docker.com/get-docker/).
+
+```bash
+git clone https://github.com/vjravi/can-you-copy.git
+cd can-you-copy
+docker compose up --build
+```
+
+Open <http://localhost:8000>.
+
+The first test takes longer because the models and their software have to be downloaded. The default selection is about 8 GB of models, plus a few GB of software. After that, everything works offline.
+
+## What you get
+
+- **Speech recognition:** word and character error rates, confidence and timing for every word under the waveform, speed and memory use.
+- **Voice cloning:** blind ratings against your real recording, then speaker similarity and misheard words.
+- **Characters:** keep several voices apart and compare models across them. Results are saved.
+- **Exports:** PDF and JSON.
+- **Current models:** refresh the list from Hugging Face, or add a model by name.
+- **Languages:** English, German, French, Spanish, Italian and Portuguese.
+
+## Requirements
+
+- 8 GB of memory available to Docker. More lets you run larger models.
+- About 20 GB of free disk space for the default selection.
+- No GPU needed. With an NVIDIA GPU and the [container toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html):
+
+```bash
+docker compose -f compose.yaml -f compose.gpu.yaml up --build
+```
+
+## Good to know
+
+- Recordings and results stay in a Docker volume on your computer. Only model and software downloads use the network.
+- Clone only your own voice, or one you have permission to use.
+- A handful of sentences is a small sample. Treat close scores as a tie.
+- Confidence means something different for each model, so compare it within one model only. If a model gives no scores, the app says so.
+- To use gated models, copy `.env.example` to `.env` and add a read-only Hugging Face token.
+- `docker compose down` stops the app. `docker compose down -v` also deletes all recordings, results and models.
+
+## Contributing
+
+Start with [CLAUDE.md](CLAUDE.md) for commands and rules, and [docs/TECHNICAL.md](docs/TECHNICAL.md) for the design and how to add a model.
+
+## License
+
+[Apache 2.0](LICENSE). Models have their own licenses, shown in the app. Bundled fonts use the SIL Open Font License. Speaker similarity uses [WeSpeaker ResNet34-LM](https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM) (CC-BY-4.0).

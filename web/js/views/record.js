@@ -68,15 +68,19 @@ export function recordPanel(options, ctx) {
   async function finish() {
     if (!recording) return;
     clearTimeout(timer);
-    const { blob, seconds } = recording.stop();
-    recording = null;
-    if (seconds < 0.3) {
-      problem = 'That was too short. Tap, read the sentence, then tap again.';
-      return draw();
-    }
+    const session = recording;
     const position = current;
+    recording = null;
     pending = true;
     draw();
+    const { blob, seconds } = await session.stop();
+    if (gone || !ctx.alive()) return;
+    if (seconds < 0.3) {
+      pending = false;
+      problem = 'That was too short. Tap, read the sentence, then tap again.';
+      draw();
+      return;
+    }
     try {
       await options.save(position, blob, options.sentences[position]);
       announce('Sentence recorded');

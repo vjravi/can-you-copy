@@ -58,7 +58,7 @@ _EXPAND = (
 )  # fmt: skip
 # The starting selection on a CPU stays modest.
 CPU_ASR_PICKS = 3
-CPU_DOWNLOAD_GB = 8
+CPU_DOWNLOAD_GB = 8.5
 UNCHANGED = "The model list was not changed."
 _DTYPE_BYTES = {"F64": 8, "I64": 8, "F32": 4, "I32": 4, "F16": 2, "BF16": 2, "I16": 2}
 
@@ -385,7 +385,7 @@ def recommend(models: list[dict], language: str | None, accel: str) -> set[str]:
 
     # One cloning model: the lightest that runs well, or the lightest at all.
     quick = [m for m in tts if m["fit"]["state"] == "fits"]
-    picks = sorted(quick or tts, key=_size)[:1]
+    picks = sorted(quick or tts, key=lambda m: m["memory_gb"] or float("inf"))[:1]
     total = sum(_size(m) for m in picks)
     families: set[str] = set()
     for m in asr:

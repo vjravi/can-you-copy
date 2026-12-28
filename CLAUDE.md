@@ -10,7 +10,8 @@ python3 -m venv .venv && .venv/bin/pip install -e "app[dev]"
 .venv/bin/pytest                         # unit and API tests, no downloads
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
 CYC_FAKE_MODELS=1 CYC_DATA=./data .venv/bin/uvicorn cyc.main:app --reload
-CYC_REAL=1 .venv/bin/pytest tests/real   # downloads real models
+# Real models: needs a Python with worker/envs/main.txt installed
+CYC_REAL=1 CYC_WORKER_PYTHON=<python> .venv/bin/pytest tests/real
 ```
 
 ## Rules

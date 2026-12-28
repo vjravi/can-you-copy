@@ -156,9 +156,9 @@ def test_cpu_recommendations_are_light(settings, db, tmp_path, monkeypatch, memo
     asr, tts = picks(settings, db)
     assert len(asr) == 3 and len({m["adapter"] for m in asr}) == 3
     assert all(m["fit"]["state"] == "fits" for m in asr)
-    # Every cloning model is slow on a CPU, so the lightest one is offered.
-    assert [m["id"] for m in tts] == ["Qwen/Qwen3-TTS-12Hz-0.6B-Base"]
-    assert sum(m["download_gb"] for m in asr + tts) <= 8
+    # Every cloning model is slow on a CPU, so the one needing least memory is offered.
+    assert [m["id"] for m in tts] == ["inclusionAI/Ming-3.0-tts-0.5B"]
+    assert sum(m["download_gb"] for m in asr + tts) <= 8.5
 
 
 def test_gpu_recommendations(settings, db, tmp_path, monkeypatch):

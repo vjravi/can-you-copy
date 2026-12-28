@@ -49,7 +49,15 @@ function wav(chunks, sampleRate) {
   return new Blob([view], { type: 'audio/wav' });
 }
 
-/** Start recording. onLevel gets a 0..1 loudness about 12 times a second. */
+const WARM_UP_MS = 1500;
+const START_LIMIT_MS = 5000;
+const STOP_LIMIT_MS = 500;
+
+const within = (promise, ms) => Promise.race([promise, new Promise((done) => { setTimeout(done, ms); })]);
+
+/**
+ * Start recording. Resolves once sound is really arriving, because microphones take a moment
+ * to wake up and the first word would be lost. onLevel gets a 0..1 loudness about 12 times a second. */
 export async function startRecording(onLevel) {
   const problem = micProblem();
   if (problem) throw new MicError(problem);
@@ -74,7 +82,23 @@ export async function startRecording(onLevel) {
     const chunks = [];
     let peak = 0;
     let since = 0;
+    let started;
+    let flushed;
+    const sound = new Promise((done) => { started = done; });
+    const drained = new Promise((done) => { flushed = done; });
+    const opened = performance.now();
+    let live = false;
     node.port.onmessage = ({ data }) => {
+      if (!data) {
+        flushed();
+        return;
+      }
+      if (!live) {
+        // A muted microphone sends only zeros. Accept that after the warm-up.
+        if (performance.now() - opened < WARM_UP_MS && data.every((v) => v === 0)) return;
+        live = true;
+        started(true);
+      }
       chunks.push(data);
       for (const v of data) peak = Math.max(peak, Math.abs(v));
       since += data.length;
@@ -87,8 +111,11 @@ export async function startRecording(onLevel) {
     const silent = context.createGain();
     silent.gain.value = 0;
     source.connect(node).connect(silent).connect(context.destination);
+    if (!(await within(sound, START_LIMIT_MS))) throw new Error('no sound');
     return {
-      stop() {
+      async stop() {
+        node.port.postMessage('stop');
+        await within(drained, STOP_LIMIT_MS);
         node.port.onmessage = null;
         source.disconnect();
         release();

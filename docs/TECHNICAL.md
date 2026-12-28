@@ -169,13 +169,13 @@ The `fake` adapter returns deterministic output with the standard library only. 
 - **Range**: 95% bootstrap over clips when there are at least 5 clips, otherwise a Wilson interval on errors. The range is null when there are more errors than reference words. Five sentences is a small sample and the UI says so.
 - **Confidence**: `word` if the model gives a score per word; `derived` is `exp(mean token logprob)` for the word's tokens; `none` if the model exposes nothing; `todo` if our adapter does not read it yet. Never comparable between models.
 - **Boundaries**: `native` from the model, `aligned` from the shared aligner. Aligner scores are never shown as confidence.
-- **Speaker similarity**: cosine similarity of speaker embeddings between the held-out real clip and the clone.
-- **Misheard**: word errors when a recognition model listens to the clone.
+- **Speaker similarity**: cosine similarity of speaker embeddings between the held-out real clip and the clone, using WeSpeaker ResNet34-LM.
+- **Misheard**: word errors when a recognition model listens to the clone. A model that writes "9" for "nine" counts as an error, here and in WER.
 - **Cloning protocol**: the last clip is held out and its transcript is what every clone says. The best earlier clip (3 to 15 seconds) is the reference. With one clip, that clip serves both purposes and the UI says so.
 
 ## Working within limited resources
 
-- `memory_gb` in the catalog is an estimate for the default precision. `fit` compares it with memory the container can use (cgroup limit, or GPU memory).
+- `memory_gb` is measured for tested models on a CPU and estimated from parameter counts otherwise. Recognition workers switch to 16-bit weights when 32-bit ones would not fit. `peak_memory_gb` in results is process memory, so on a GPU it does not include GPU memory. `fit` compares it with memory the container can use (cgroup limit, or GPU memory).
 - `recommended` on a CPU is up to 3 recognition models from different families plus the lightest cloning model, about 8 GB of models in total. On a GPU it is up to 5 and 3 that fit. Larger models stay selectable.
 - `wont_fit` blocks starting a job unless the user overrides; an out of memory exit becomes a clear message and the run continues.
 - Before a run, free disk space is checked against the models and environments still to be downloaded.
@@ -194,7 +194,7 @@ The refresh fails safely: with no network, the existing list stays.
 ## Security and privacy
 
 - Published on `127.0.0.1` only. Requests with an unexpected `Host` or cross-site `Origin` are refused, which stops DNS rebinding and drive-by requests.
-- Recordings stay in `/data`. The only outbound traffic is to Hugging Face and package indexes, and, for Ming, its code repository. Fonts are bundled.
+- Recordings stay in `/data`. The only outbound traffic is to Hugging Face and package indexes, and, for Ming and Chatterbox, their code repositories at pinned commits. Fonts are bundled.
 - Uploads: at most 50 MB and 60 seconds per clip, decoded by `ffmpeg` with a time limit and no network protocols. File names from the browser are never used as paths.
 - The container runs as an unprivileged user. Weights load from safetensors where possible; other formats only for bundled models at pinned revisions.
 - `HF_TOKEN` is optional, is never logged and never returned by the API. Only workers receive it, not package installs. Install scripts still run as the same user, so use a read-only token.
@@ -206,4 +206,4 @@ The refresh fails safely: with no network, the existing list stays.
 | `tests/unit` | scoring, normalization, catalog rules, migrations, exports | nothing |
 | `tests/api` | the API with the fake adapter | ffmpeg |
 | `tests/e2e` | browser flow with the fake adapter | Chromium |
-| `tests/real` | real small models, opt in with `CYC_REAL=1` | network, several GB |
+| `tests/real` | real small models, opt in with `CYC_REAL=1` | network, several GB, and `CYC_WORKER_PYTHON` pointing at a Python with `worker/envs/main.txt` installed |
