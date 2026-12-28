@@ -189,7 +189,7 @@ export function wordView(run, jobs, ui, ctx, onClip) {
       !anyAligned && h('p', { class: 'note' }, 'Shared aligner timings are not available for this test, so each model’s own timings are used.'),
       h('div', { class: 'card' },
         h('div', { class: 'ctl' }, play,
-          segmented('show', [['low', 'Words'], ['all', 'Scores']], ui.show, (v) => {
+          segmented('show', [['low', 'Words'], ['all', 'Confidence']], ui.show, (v) => {
             ui.show = v;
             draw();
           }, 'Show'),

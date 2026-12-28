@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Can You Copy</title>
+<meta name="description" content="Test speech recognition and voice cloning models with your own voice, on your own computer.">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:'Hanken Grotesk';font-display:swap;font-weight:100 900;src:url(assets/fonts/hanken-grotesk-latin-wght-normal.woff2) format('woff2')}
+:root{color-scheme:light;--ink:#1c2b30;--soft:#5c6b70;--line:#e3e9ea;--tint:#f1f6f6;--mid:#cfe0e2;--pet:#0f5663;--deep:#0c3f49;--cor:#e0705c}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,figure,pre{margin:0}
+h1,h2,h3{font-weight:600;letter-spacing:-.02em;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(36px,5.4vw,60px)}h2{font-size:clamp(28px,3.4vw,38px)}h3{font-size:22px}
+p{max-width:62ch}a{color:var(--pet)}
+:focus-visible{outline:3px solid #7fb3bc;outline-offset:3px}
+.wrap{max-width:1180px;margin:auto;padding-inline:max(18px,3vw)}
+.top{background:var(--deep);color:#fff}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px 26px;padding-block:18px}
+nav a{color:#d5e6e8;text-decoration:none;font-weight:500;padding-block:10px}nav a:hover{color:#fff}
+.brand{display:flex;align-items:center;gap:12px;margin-right:auto;color:#fff;font-size:28px;font-weight:700;letter-spacing:-.035em}.brand svg{width:46px;height:46px}
+.hero{display:grid;gap:22px;justify-items:start;padding-block:clamp(34px,6vw,76px) clamp(26px,4vw,48px)}
+.hero p{font-size:clamp(18px,2vw,21px);color:#d5e6e8;max-width:50ch}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:8px 24px;border-radius:10px;font-weight:600;text-decoration:none;border:1px solid #6f9ba3;color:#fff}.btn:hover{background:#ffffff14}
+.btn.go{background:#fff;color:var(--deep);border-color:#fff}.btn.go:hover{background:#e6f0f1}
+.wave{display:block;width:100%;height:clamp(90px,15vw,190px)}
+.said{display:grid;gap:14px;padding-bottom:clamp(30px,4vw,54px)}
+.words{position:relative;height:46px;font-size:clamp(13px,1.6vw,19px);font-weight:500}
+.words span{position:absolute;top:0;white-space:nowrap}
+.words i{display:block;height:4px;border-radius:2px;background:#ffffff2b;margin-top:4px;overflow:hidden}.words b{display:block;height:100%;background:#7fc0c9;border-radius:2px}
+.words .skip{font-size:13px;padding-top:.3em}.words .skip i{margin-top:5px}
+.words .low{color:#ffb3a4}.words .low b{background:var(--cor)}
+.crop{display:grid;gap:14px;overflow:hidden}
+.said p{font-size:15px;color:#b6d0d4;max-width:none}
+section{padding-block:clamp(44px,6.5vw,88px)}section>.wrap{display:grid;gap:22px}
+.lead{color:var(--soft);font-size:19px}
+.tint{background:var(--tint)}
+svg.dia{display:block;width:100%;height:auto;color:var(--ink);font-family:inherit}svg.tall{display:none;max-width:440px;margin:auto}
+figcaption{color:var(--soft);font-size:16px;margin-top:18px;max-width:78ch}
+.shot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:clamp(24px,4vw,56px);align-items:center;padding-block:14px}
+.shot+.shot{grid-template-columns:minmax(0,2.1fr) minmax(0,1fr)}.shot+.shot>div{order:2}
+.shot div{display:grid;gap:12px}.shot ul{padding-left:20px;display:grid;gap:7px;color:var(--soft)}
+.shot img{display:block;width:100%;height:auto;border:1px solid var(--mid);border-radius:16px;box-shadow:0 18px 50px -28px #0f566388}
+.note{color:var(--soft);font-size:15px}
+.start{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(24px,4vw,60px);align-items:start}
+.start>div{display:grid;gap:18px}
+pre{background:var(--deep);color:#eaf4f5;border-radius:14px;padding:22px 24px;overflow-x:auto;font:15px/1.8 ui-monospace,SFMono-Regular,Menlo,monospace}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em}
+.need{list-style:none;padding:0;display:grid}.need li{padding:13px 0;border-bottom:1px solid var(--mid)}.need strong{display:block;font-weight:600}
+footer{background:var(--deep);color:#d5e6e8;padding-block:30px;font-size:15px}footer .wrap{display:flex;flex-wrap:wrap;gap:8px 26px}footer a{color:#fff}
+@media(max-width:860px){svg.wide{display:none}svg.tall{display:block}.shot,.shot+.shot,.start{grid-template-columns:minmax(0,1fr)}.shot+.shot>div{order:0}.crop>*{width:1000px}.wave{height:130px}.words{font-size:17px}}
+@media(max-width:560px){nav .brand{width:100%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="top">
+<nav class="wrap" aria-label="Main">
+<a class="brand" href="./"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 5h20a7 7 0 0 1 7 7v13a7 7 0 0 1-3 5.7" fill="none" stroke="#e0705c" stroke-width="3" stroke-linecap="round"/><path d="M11 12h20a7 7 0 0 1 7 7v13a7 7 0 0 1-7 7H19l-8 6v-6a7 7 0 0 1-7-7V19a7 7 0 0 1 7-7z" fill="#fff"/><path d="M12.5 23.500v4M18.200 19.500v12M23.900 22v7M29.600 18.500v14" stroke="#0c3f49" stroke-width="2.800" stroke-linecap="round"/></svg>Can You Copy</a>
+<a href="#how">How it works</a><a href="#results">Results</a><a href="#start">Get started</a><a href="https://github.com/vjravi/can-you-copy">GitHub</a>
+</nav>
+<div class="wrap hero">
+<h1>Test speech models with your own voice</h1>
+<p>Read a few sentences aloud. See what each model heard, how sure it was of every word, and how well it can sound like you. It all runs on your own computer.</p>
+<div class="btns"><a class="btn go" href="#start">Get started</a><a class="btn" href="https://github.com/vjravi/can-you-copy">View on GitHub</a></div>
+</div>
+<div class="wrap said"><div class="crop"><svg class="wave" viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true"><rect x="0" width="148" height="200" fill="#e0705c" opacity=".2"/><path d="M4 60V140M12 59V141M20 59V141M28 44V156M36 44V156M44 29V171M52 39V161M60 34V166M68 55V145M76 41V159M84 30V170M92 41V159M100 51V149M108 57V143M116 61V139M124 59V141M132 63V137M140 59V141M148 59V141M156 52V148M164 21V179M172 28V172M180 30V170M188 12V188M196 10V190M204 28V172M212 50V150M220 45V155M228 51V149M236 51V149M244 51V149M252 52V148M260 64V136M268 56V144M276 52V148M284 23V177M292 20V180M300 18V182M308 28V172M316 20V180M324 39V161M332 39V161M340 54V146M348 44V156M356 64V136M364 51V149M372 69V131M380 42V158M388 44V156M396 48V152M404 35V165M412 9V191M420 22V178M428 32V168M436 48V152M444 38V162M452 46V154M460 31V169M468 29V171M476 28V172M484 23V177M492 37V163M500 43V157M508 47V153M516 47V153M524 46V154M532 41V159M540 47V153M548 53V147M556 62V138M564 40V160M572 40V160M580 21V179M588 40V160M596 22V178M604 26V174M612 16V184M620 25V175M628 25V175M636 40V160M644 46V154M652 42V158M660 56V144M668 38V162M676 51V149M684 53V147M692 53V147M700 27V173M708 34V166M716 42V158M724 29V171M732 47V153M740 45V155M748 32V168M756 49V151M764 34V166M772 38V162M780 44V156M788 47V153M796 40V160M804 61V139M812 59V141M820 64V136M828 34V166M836 29V171M844 32V168M852 44V156M860 52V148M868 50V150M876 40V160M884 30V170M892 29V171M900 42V158M908 40V160M916 20V180M924 45V155M932 45V155M940 25V175M948 35V165M956 55V145M964 64V136M972 57V143M980 48V152M988 32V168M996 8V192M1004 21V179M1012 13V187M1020 16V184M1028 19V181M1036 27V173M1044 41V159M1052 44V156M1060 40V160M1068 63V137M1076 57V143M1084 65V135M1092 61V139M1100 57V143M1108 60V140M1116 69V131M1124 56V144M1132 57V143M1140 61V139M1148 66V134M1156 61V139M1164 55V145M1172 61V139M1180 70V130M1188 73V127M1196 65V135" stroke="#7fc0c9" stroke-width="4" stroke-linecap="round"/></svg>
+<div class="words" lang="en" aria-label="What the model heard"><span class="low" style="left:0.00%;width:12.33%">Judas<i><b style="width:11%"></b></i></span><span class="" style="left:12.33%;width:6.16%">bought<i><b style="width:79%"></b></i></span><span class="skip" style="left:18.49%;width:1.85%">a<i><b style="width:98%"></b></i></span><span class="" style="left:20.34%;width:11.09%">bright<i><b style="width:98%"></b></i></span><span class="" style="left:31.43%;width:10.17%">yellow<i><b style="width:95%"></b></i></span><span class="" style="left:41.60%;width:15.72%">umbrella<i><b style="width:97%"></b></i></span><span class="" style="left:57.32%;width:5.24%">and<i><b style="width:97%"></b></i></span><span class="" style="left:62.56%;width:6.78%">left<i><b style="width:99%"></b></i></span><span class="skip" style="left:69.34%;width:3.08%">it<i><b style="width:100%"></b></i></span><span class="" style="left:72.42%;width:4.62%">on<i><b style="width:99%"></b></i></span><span class="skip" style="left:77.04%;width:2.16%">the<i><b style="width:98%"></b></i></span><span class="" style="left:79.20%;width:11.40%">bus<i><b style="width:94%"></b></i></span></div></div>
+<p>From a real test with background noise: Whisper large-v3-turbo heard “Judas” instead of “Judith”, and was only 11% sure. The line under each word shows its confidence.</p></div>
+</header>
+<main>
+<section id="how"><div class="wrap">
+<h2>How it works</h2>
+<p class="lead">You record once. Every model gets the same audio, and the app checks each answer against what you really said.</p>
+<figure>
+<svg class="dia wide" viewBox="0 0 1120 580" role="img" aria-label="Your recording goes to speech recognition and voice cloning models, one at a time. The app compares their words and voices with what you really said and shows the results. Only the models come from Hugging Face.">
+<defs><marker id="aw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect x="8" y="118" width="1104" height="454" rx="22" fill="#f1f6f6" stroke="#cfe0e2" stroke-width="1.5"/>
+<text x="34" y="150" font-size="15" font-weight="600" text-anchor="start" fill="#0f5663">Your computer, in one Docker container</text>
+<rect x="322" y="8" width="226" height="60" rx="14" fill="#fff" stroke="#5c6b70" stroke-width="1.5" stroke-dasharray="5 5"/>
+<text x="435" y="33" font-size="16" font-weight="600" text-anchor="middle" fill="currentColor">Hugging Face</text>
+<text x="435" y="53" font-size="14" font-weight="400" text-anchor="middle" fill="#5c6b70">public models</text>
+<path d="M435 68V174" fill="none" stroke="currentColor" stroke-width="1.8" marker-end="url(#aw)"/>
+<text x="449" y="102" font-size="14" font-weight="400" text-anchor="start" fill="#5c6b70">models, downloaded once</text>
+<rect x="34" y="206" width="186" height="250" rx="14" fill="#fff" stroke="#0f5663" stroke-width="1.5"/>
+<text x="127" y="236" font-size="17" font-weight="600" text-anchor="middle" fill="currentColor">Your voice</text>
+<path d="M57 296V304" stroke="#8db4ba" stroke-width="4" stroke-linecap="round"/><path d="M67 290V310" stroke="#8db4ba" stroke-width="4" stroke-linecap="round"/><path d="M77 280V320" stroke="#8db4ba" stroke-width="4" stroke-linecap="round"/><path d="M87 270V330" stroke="#8db4ba" stroke-width="4" stroke-linecap="round"/><path d="M97 284V316" stroke="#8db4ba" stroke-width="4" stroke-linecap="round"/><path d="M107 292V308" stroke="#8db4ba" stroke-width="4" stroke-linecap="round"/><path d="M117 276V324" stroke="#8db4ba" stroke-width="4" stroke-linecap="round"/><path d="M127 266V334" stroke="#8db4ba" stroke-width="4" stroke-linecap="round"/><path d="M137 278V322" stroke="#8db4ba" stroke-width="4" stroke-linecap="round"/><path d="M147 290V310" stroke="#8db4ba" stroke-width="4" stroke-linecap="round"/><path d="M157 295V305" stroke="#8db4ba" stroke-width="4" stroke-linecap="round"/><path d="M167 282V318" stroke="#8db4ba" stroke-width="4" stroke-linecap="round"/><path d="M177 272V328" stroke="#8db4ba" stroke-width="4" stroke-linecap="round"/><path d="M187 286V314" stroke="#8db4ba" stroke-width="4" stroke-linecap="round"/><path d="M197 294V306" stroke="#8db4ba" stroke-width="4" stroke-linecap="round"/>
+<text x="127" y="368" font-size="14" font-weight="400" text-anchor="middle" fill="#5c6b70">Record in the browser</text><text x="127" y="388" font-size="14" font-weight="400" text-anchor="middle" fill="#5c6b70">or upload files, with</text><text x="127" y="408" font-size="14" font-weight="400" text-anchor="middle" fill="#5c6b70">the text you read</text>
+<rect x="312" y="178" width="246" height="296" rx="18" fill="none" stroke="#0f5663" stroke-width="1.5" stroke-dasharray="5 5"/>
+<text x="435" y="206" font-size="14" font-weight="600" text-anchor="middle" fill="#0f5663">One model at a time</text>
+<rect x="332" y="222" width="206" height="106" rx="14" fill="#0f5663" stroke="#0f5663" stroke-width="1.5"/>
+<text x="435" y="260" font-size="17" font-weight="600" text-anchor="middle" fill="#fff">Speech recognition</text>
+<text x="435" y="286" font-size="14" font-weight="400" text-anchor="middle" fill="#d5e6e8">writes what it hears</text>
+<rect x="332" y="346" width="206" height="106" rx="14" fill="#0f5663" stroke="#0f5663" stroke-width="1.5"/>
+<text x="435" y="384" font-size="17" font-weight="600" text-anchor="middle" fill="#fff">Voice cloning</text>
+<text x="435" y="410" font-size="14" font-weight="400" text-anchor="middle" fill="#d5e6e8">learns your voice</text>
+<path d="M220 275H330" fill="none" stroke="currentColor" stroke-width="1.8" marker-end="url(#aw)"/>
+<text x="268" y="264" font-size="14" font-weight="400" text-anchor="middle" fill="#5c6b70">every clip</text>
+<path d="M220 399H330" fill="none" stroke="currentColor" stroke-width="1.8" marker-end="url(#aw)"/>
+<text x="268" y="388" font-size="14" font-weight="400" text-anchor="middle" fill="#5c6b70">one clip</text>
+<path d="M538 275H696" fill="none" stroke="currentColor" stroke-width="1.8" marker-end="url(#aw)"/>
+<text x="630" y="244" font-size="14" font-weight="400" text-anchor="middle" fill="#5c6b70">words, timing,</text>
+<text x="630" y="262" font-size="14" font-weight="400" text-anchor="middle" fill="#5c6b70">confidence</text>
+<path d="M538 399H696" fill="none" stroke="currentColor" stroke-width="1.8" marker-end="url(#aw)"/>
+<text x="630" y="368" font-size="14" font-weight="400" text-anchor="middle" fill="#5c6b70">a new sentence</text>
+<text x="630" y="386" font-size="14" font-weight="400" text-anchor="middle" fill="#5c6b70">in your voice</text>
+<rect x="700" y="206" width="182" height="250" rx="14" fill="#fff" stroke="#0f5663" stroke-width="1.5"/>
+<text x="791" y="236" font-size="17" font-weight="600" text-anchor="middle" fill="currentColor">The app checks</text>
+<text x="791" y="270" font-size="15" font-weight="600" text-anchor="middle" fill="#0f5663">Words</text>
+<text x="791" y="291" font-size="14" font-weight="400" text-anchor="middle" fill="#5c6b70">right, wrong, missed</text><text x="791" y="311" font-size="14" font-weight="400" text-anchor="middle" fill="#5c6b70">or extra</text>
+<path d="M724 334H858" stroke="#cfe0e2" stroke-width="1.5"/>
+<text x="791" y="362" font-size="15" font-weight="600" text-anchor="middle" fill="#0f5663">Voices</text>
+<text x="791" y="383" font-size="14" font-weight="400" text-anchor="middle" fill="#5c6b70">like you? clear enough</text><text x="791" y="403" font-size="14" font-weight="400" text-anchor="middle" fill="#5c6b70">to be understood?</text>
+<path d="M882 331H934" fill="none" stroke="currentColor" stroke-width="1.8" marker-end="url(#aw)"/>
+<rect x="938" y="206" width="150" height="250" rx="14" fill="#fff" stroke="#0f5663" stroke-width="1.5"/>
+<text x="1013" y="236" font-size="17" font-weight="600" text-anchor="middle" fill="currentColor">Your results</text>
+<text x="1013" y="270" font-size="15" font-weight="400" text-anchor="middle" fill="currentColor">Error rates</text><text x="1013" y="300" font-size="15" font-weight="400" text-anchor="middle" fill="currentColor">Word by word</text><text x="1013" y="330" font-size="15" font-weight="400" text-anchor="middle" fill="currentColor">Blind ratings</text><text x="1013" y="360" font-size="15" font-weight="400" text-anchor="middle" fill="currentColor">PDF and JSON</text>
+<text x="1013" y="412" font-size="14" font-weight="400" text-anchor="middle" fill="#5c6b70">saved on</text><text x="1013" y="432" font-size="14" font-weight="400" text-anchor="middle" fill="#5c6b70">your computer</text>
+<path d="M127 456V524H791V460" fill="none" stroke="currentColor" stroke-width="1.8" marker-end="url(#aw)"/>
+<text x="459" y="513" font-size="14" font-weight="400" text-anchor="middle" fill="#5c6b70">the text you read, and a recording to compare the voice with</text>
+</svg>
+<svg class="dia tall" viewBox="0 0 360 1010" role="img" aria-label="Your recording goes to speech recognition and voice cloning models, one at a time. The app compares their words and voices with what you really said and shows the results. Only the models come from Hugging Face.">
+<defs><marker id="an" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect x="4" y="100" width="352" height="904" rx="20" fill="#f1f6f6" stroke="#cfe0e2" stroke-width="1.5"/>
+<rect x="176" y="6" width="176" height="56" rx="14" fill="#fff" stroke="#5c6b70" stroke-width="1.5" stroke-dasharray="5 5"/>
+<text x="264" y="30" font-size="16" font-weight="600" text-anchor="middle" fill="currentColor">Hugging Face</text>
+<text x="264" y="49" font-size="14" font-weight="400" text-anchor="middle" fill="#5c6b70">public models</text>
+<text x="20" y="128" font-size="14" font-weight="600" text-anchor="start" fill="#0f5663">Your computer,</text>
+<text x="20" y="146" font-size="14" font-weight="600" text-anchor="start" fill="#0f5663">in one Docker container</text>
+<path d="M326 62V318" fill="none" stroke="currentColor" stroke-width="1.8" marker-end="url(#an)"/>
+<text x="318" y="86" font-size="14" font-weight="400" text-anchor="end" fill="#5c6b70">downloaded once</text>
+<rect x="44" y="166" width="252" height="104" rx="14" fill="#fff" stroke="#0f5663" stroke-width="1.5"/>
+<text x="170" y="194" font-size="17" font-weight="600" text-anchor="middle" fill="currentColor">Your voice</text>
+<text x="170" y="218" font-size="14" font-weight="400" text-anchor="middle" fill="#5c6b70">Record or upload, with</text><text x="170" y="238" font-size="14" font-weight="400" text-anchor="middle" fill="#5c6b70">the text you read</text>
+<path d="M170 270V318" fill="none" stroke="currentColor" stroke-width="1.8" marker-end="url(#an)"/>
+<text x="182" y="298" font-size="14" font-weight="400" text-anchor="start" fill="#5c6b70">your clips</text>
+<rect x="44" y="322" width="300" height="240" rx="18" fill="none" stroke="#0f5663" stroke-width="1.5" stroke-dasharray="5 5"/>
+<text x="194" y="347" font-size="14" font-weight="600" text-anchor="middle" fill="#0f5663">One model at a time</text>
+<rect x="60" y="360" width="268" height="84" rx="14" fill="#0f5663" stroke="#0f5663" stroke-width="1.5"/>
+<text x="194" y="397" font-size="17" font-weight="600" text-anchor="middle" fill="#fff">Speech recognition</text>
+<text x="194" y="420" font-size="14" font-weight="400" text-anchor="middle" fill="#d5e6e8">writes what it hears</text>
+<rect x="60" y="460" width="268" height="84" rx="14" fill="#0f5663" stroke="#0f5663" stroke-width="1.5"/>
+<text x="194" y="497" font-size="17" font-weight="600" text-anchor="middle" fill="#fff">Voice cloning</text>
+<text x="194" y="520" font-size="14" font-weight="400" text-anchor="middle" fill="#d5e6e8">says a new sentence as you</text>
+<path d="M194 562V626" fill="none" stroke="currentColor" stroke-width="1.8" marker-end="url(#an)"/>
+<text x="206" y="590" font-size="14" font-weight="400" text-anchor="start" fill="#5c6b70">words and voices</text>
+<rect x="44" y="630" width="300" height="166" rx="14" fill="#fff" stroke="#0f5663" stroke-width="1.5"/>
+<text x="194" y="658" font-size="17" font-weight="600" text-anchor="middle" fill="currentColor">The app checks</text>
+<text x="194" y="686" font-size="15" font-weight="600" text-anchor="middle" fill="#0f5663">Words</text>
+<text x="194" y="706" font-size="14" font-weight="400" text-anchor="middle" fill="#5c6b70">right, wrong, missed or extra</text>
+<text x="194" y="738" font-size="15" font-weight="600" text-anchor="middle" fill="#0f5663">Voices</text>
+<text x="194" y="758" font-size="14" font-weight="400" text-anchor="middle" fill="#5c6b70">like you? clear enough</text><text x="194" y="778" font-size="14" font-weight="400" text-anchor="middle" fill="#5c6b70">to be understood?</text>
+<path d="M44 218H22V712H40" fill="none" stroke="currentColor" stroke-width="1.8" marker-end="url(#an)"/>
+<text x="32" y="612" font-size="14" font-weight="400" text-anchor="start" fill="#5c6b70">what you really said</text>
+<path d="M194 796V842" fill="none" stroke="currentColor" stroke-width="1.8" marker-end="url(#an)"/>
+<rect x="44" y="846" width="300" height="138" rx="14" fill="#fff" stroke="#0f5663" stroke-width="1.5"/>
+<text x="194" y="874" font-size="17" font-weight="600" text-anchor="middle" fill="currentColor">Your results</text>
+<text x="194" y="902" font-size="15" font-weight="400" text-anchor="middle" fill="currentColor">Error rates, word by word</text><text x="194" y="926" font-size="15" font-weight="400" text-anchor="middle" fill="currentColor">Blind ratings</text><text x="194" y="950" font-size="15" font-weight="400" text-anchor="middle" fill="currentColor">PDF and JSON</text>
+<text x="194" y="972" font-size="14" font-weight="400" text-anchor="middle" fill="#5c6b70">saved on your computer</text>
+</svg>
+<figcaption>Your recordings never leave your computer: the network is only used to fetch models, their software and the model list. Models run one at a time, so the speed comparison is fair and the memory is free again before the next one starts. After the first download, everything works offline.</figcaption>
+</figure>
+</div></section>
+<section id="results" class="tint"><div class="wrap">
+<h2>What you get</h2>
+<div class="shot"><div><h3>Every word, under the waveform</h3><ul><li>Word and character error rates, with their likely range</li><li>Confidence and timing for each word, or a clear note if a model gives none</li><li>Speed and memory use on your computer</li></ul></div><img src="assets/words.png" alt="The word by word view: a waveform with the words each model heard below it, errors in red" loading="lazy"></div>
+<div class="shot"><div><h3>Voice clones, rated blind</h3><ul><li>Clones say a sentence you never recorded</li><li>You rate each voice before the model names appear</li><li>Then compare your ratings with speaker similarity and misheard words</li></ul></div><img src="assets/clones.png" alt="The voice cloning view: cards for each voice with a waveform and ratings from 1 to 5" loading="lazy"></div>
+<p class="note">Screenshots of real tests. The speaker is a computer-generated voice. Background noise was added for the first one, so these are not benchmark results.</p>
+</div></section>
+<section id="start"><div class="wrap">
+<h2>Get started</h2>
+<div class="start"><div>
+<p>Install <a href="https://docs.docker.com/get-docker/">Docker</a>, then run:</p>
+<pre tabindex="0"><code>git clone https://github.com/vjravi/can-you-copy.git
+cd can-you-copy
+./start.sh</code></pre>
+<p>Open <code>http://localhost:8000</code>. The first test takes longer, because the models and their software have to be downloaded.</p>
+</div>
+<ul class="need">
+<li><strong>8 GB of memory for Docker</strong>More lets you run larger models.</li>
+<li><strong>About 20 GB of disk space</strong>Enough for the default models.</li>
+<li><strong>No GPU needed</strong>An NVIDIA GPU is used if Docker can reach it.</li>
+<li><strong>Six languages</strong>English, German, French, Spanish, Italian and Portuguese.</li>
+<li><strong>Yours to keep</strong>Export results as PDF or JSON.</li>
+</ul></div>
+</div></section>
+</main>
+<footer><div class="wrap"><span>Open source, <a href="https://github.com/vjravi/can-you-copy/blob/main/LICENSE">Apache 2.0</a></span><a href="https://github.com/vjravi/can-you-copy/blob/main/docs/TECHNICAL.md">Technical design</a><span>Clone only your own voice, or one you have permission to use.</span></div></footer>
+</body>
+</html>

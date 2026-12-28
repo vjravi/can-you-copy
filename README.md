@@ -1,6 +1,6 @@
 <p align="center"><img src="mock/logo.svg" width="72" alt=""></p>
 <h1 align="center">Can You Copy</h1>
-<p align="center">Test speech models with your own voice, on your own computer.</p>
+<p align="center">Test speech models with your own voice, on your own computer.<br><a href="https://vjravi.github.io/can-you-copy/">See how it works</a></p>
 
 Record or upload a few sentences, pick models from Hugging Face, and see what each one heard, how confident it was about every word, and how well it can clone your voice.
 
