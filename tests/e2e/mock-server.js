@@ -165,7 +165,7 @@ export function createMock({ jobSeconds = 0.4 } = {}) {
     const path = url.pathname.slice(5).split('/').map(decodeURIComponent);
     const [a, b, c] = path;
     const q = url.searchParams;
-    if (a === 'system') return { version: '0.1.0', accelerator: 'cpu', gpu_memory_gb: null, memory_total_gb: 8, memory_available_gb: 6, disk_free_gb: 40, cpu_count: 4, languages: LANGUAGES, has_hf_token: false };
+    if (a === 'system') return { version: '0.1.0', accelerator: 'cpu', gpu_memory_gb: null, gpu_unused: false, memory_total_gb: 8, memory_available_gb: 6, disk_free_gb: 40, cpu_count: 4, languages: LANGUAGES, has_hf_token: false };
     if (a === 'prompts') return { language: q.get('language'), sentences: PROMPTS[q.get('language')] || PROMPTS.en };
     if (a === 'characters') {
       if (!b && method === 'GET') return db.characters.map(characterView);

@@ -1,6 +1,6 @@
 import httpx
 
-from cyc import catalog
+from cyc import catalog, system
 from tests.conftest import wav_bytes
 
 
@@ -9,6 +9,13 @@ def test_system(client):
     assert info["accelerator"] == "cpu" and info["gpu_memory_gb"] is None
     assert [x["code"] for x in info["languages"]] == ["en", "de", "fr", "es", "it", "pt"]
     assert info["has_hf_token"] is False and info["memory_total_gb"] > 0
+
+
+def test_says_when_a_gpu_is_not_used(client, monkeypatch, tmp_path):
+    assert client.get("/api/system").json()["gpu_unused"] is False
+    monkeypatch.setattr(system, "_NVIDIA_DRIVER", tmp_path)
+    assert client.get("/api/system").json()["gpu_unused"] is True
+    assert system.gpu_unused("cuda") is False
 
 
 def test_prompts(client):

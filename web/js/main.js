@@ -107,7 +107,8 @@ async function render() {
 function footer() {
   const sys = state.system;
   const device = sys.accelerator === 'cuda' ? `NVIDIA GPU with ${gb(sys.gpu_memory_gb)}` : 'CPU';
-  el('foot').textContent = `Your recordings stay on this computer. Running on ${device}, ${gb(sys.memory_total_gb)} of memory, ${gb(sys.disk_free_gb)} of disk free. Version ${sys.version}.`;
+  const hint = sys.gpu_unused ? ' This computer has an NVIDIA GPU that is not in use. To use it, start the app with ./start.sh and without --cpu.' : '';
+  el('foot').textContent = `Your recordings stay on this computer. Running on ${device}, ${gb(sys.memory_total_gb)} of memory, ${gb(sys.disk_free_gb)} of disk free. Version ${sys.version}.${hint}`;
 }
 
 async function boot() {

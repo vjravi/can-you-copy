@@ -60,6 +60,11 @@ def test_env_is_built_once_and_rebuilt_when_requirements_change(settings, tmp_pa
     requirements.write_text("torch==2\n")
     envs.ensure(*args)
     assert runs == ["venv", "pip"] * 2
+    # A GPU gets its own copy, and going back to the CPU installs nothing.
+    gpu = replace(settings, accel="cuda")
+    assert envs.ensure(gpu, *args[1:]) != python
+    assert envs.ensure(*args) == python and runs == ["venv", "pip"] * 3
+    assert envs.is_installed(gpu, "main") and envs.is_installed(settings, "main")
     monkeypatch.setattr(envs.process, "run", lambda *a: 1)
     requirements.write_text("torch==3\n")
     with pytest.raises(envs.InstallError):

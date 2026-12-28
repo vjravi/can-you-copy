@@ -5,7 +5,7 @@ Local test bench for speech recognition and voice cloning models. One Docker con
 ## Commands
 
 ```bash
-docker compose up --build                # run at http://localhost:8000
+./start.sh                               # run at http://localhost:8000, on a GPU if there is one (--cpu to skip it)
 python3 -m venv .venv && .venv/bin/pip install -e "app[dev]"
 .venv/bin/pytest                         # unit and API tests, no downloads
 .venv/bin/ruff check . && .venv/bin/ruff format --check .

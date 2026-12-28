@@ -12,6 +12,8 @@ from cyc.config import LANGUAGES, Settings
 
 GB = 1e9
 _CGROUP = Path("/sys/fs/cgroup")
+# The host's driver shows up here even in a container that was not given the GPU.
+_NVIDIA_DRIVER = Path("/proc/driver/nvidia/version")
 
 
 def _read_int(path: Path) -> int | None:
@@ -70,6 +72,11 @@ def gpu_memory_gb(accel: str) -> float | None:
         return None
 
 
+def gpu_unused(accel: str) -> bool:
+    """Whether the machine has an NVIDIA driver but the app was started for the CPU."""
+    return accel != "cuda" and _NVIDIA_DRIVER.exists()
+
+
 def disk_free_gb(path: Path) -> float:
     return round(shutil.disk_usage(path).free / GB, 1)
 
@@ -80,6 +87,7 @@ def info(settings: Settings) -> dict:
         "version": __version__,
         "accelerator": settings.accel,
         "gpu_memory_gb": gpu_memory_gb(settings.accel),
+        "gpu_unused": gpu_unused(settings.accel),
         "memory_total_gb": total,
         "memory_available_gb": available,
         "disk_free_gb": disk_free_gb(settings.data_dir),

@@ -6,7 +6,7 @@ This document is the contract between the parts of the system. If code and this 
 
 ## Goals
 
-- `docker compose up` is the whole installation. One container, no accounts, no cloud services.
+- `./start.sh` is the whole installation. It starts `docker compose` with `compose.gpu.yaml` if a test container can see an NVIDIA GPU, and without it otherwise. Compose cannot make that choice itself. `./start.sh --cpu` skips the GPU. `gpu_unused` in `/api/system` is true when the host has an NVIDIA driver but the app was started for the CPU. One container, no accounts, no cloud services.
 - Useful on a CPU with 8 GB of memory. An NVIDIA GPU is optional.
 - Honest numbers: never invent a score, always say where one came from.
 - Adding a model family means adding one adapter, not touching the app.
@@ -76,7 +76,7 @@ Run and job statuses: `queued`, `running`, `done`, `failed`, `cancelled`. A run 
 JSON under `/api`. Errors are `{"detail": "Sentence a person can act on."}` with a fitting status code.
 
 **System**
-- `GET /api/system` -> `{version, accelerator: "cpu"|"cuda", gpu_memory_gb: number|null, memory_total_gb, memory_available_gb, disk_free_gb, cpu_count, languages: [{code, name}], has_hf_token}`. Returns 503 if the runner has stopped; the container healthcheck uses it.
+- `GET /api/system` -> `{version, accelerator: "cpu"|"cuda", gpu_memory_gb: number|null, gpu_unused: bool, memory_total_gb, memory_available_gb, disk_free_gb, cpu_count, languages: [{code, name}], has_hf_token}`. Returns 503 if the runner has stopped; the container healthcheck uses it.
 
 **Characters**
 - `GET /api/characters` -> `[Character]`, `POST /api/characters`, `PATCH /api/characters/{id}`, `DELETE /api/characters/{id}`
@@ -132,7 +132,7 @@ JSON under `/api`. Errors are `{"detail": "Sentence a person can act on."}` with
 
 ## Worker protocol
 
-The runner starts `/data/envs/<env>/bin/python -m cyc_worker --request <file>` with `HF_HOME=/data/hf`.
+The runner starts `/data/envs/<env>/bin/python -m cyc_worker --request <file>` with `HF_HOME=/data/hf`. On a GPU the folder is `<env>-cuda`, so both versions can stay installed.
 
 Request:
 ```json

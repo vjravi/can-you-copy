@@ -11,10 +11,10 @@ You need [Docker](https://docs.docker.com/get-docker/).
 ```bash
 git clone https://github.com/vjravi/can-you-copy.git
 cd can-you-copy
-docker compose up --build
+./start.sh
 ```
 
-Open <http://localhost:8000>.
+Open <http://localhost:8000>. On Windows without WSL, run `docker compose up --build` instead (add `-f compose.yaml -f compose.gpu.yaml` before `up` for an NVIDIA GPU).
 
 The first test takes longer because the models and their software have to be downloaded. The default selection is about 8 GB of models, plus about 2 GB of software. After that, everything works offline.
 
@@ -31,11 +31,7 @@ The first test takes longer because the models and their software have to be dow
 
 - 8 GB of memory available to Docker. More lets you run larger models.
 - About 20 GB of free disk space for the default selection. Docker Desktop has its own disk limit, so check that your computer has the space too.
-- No GPU needed. With an NVIDIA GPU and the [container toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html):
-
-```bash
-docker compose -f compose.yaml -f compose.gpu.yaml up --build
-```
+- No GPU needed. `./start.sh` uses an NVIDIA GPU if the [container toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) is installed. The bottom of every page says what the app is running on. To leave the GPU alone, start with `./start.sh --cpu`.
 
 ## Good to know
 

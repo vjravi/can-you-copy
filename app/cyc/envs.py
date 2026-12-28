@@ -43,9 +43,15 @@ def install_commands(uv: str, target: Path, requirements: Path, accel: str) -> l
     ]  # fmt: skip
 
 
+def env_dir(settings: Settings, name: str) -> Path:
+    """CPU and GPU software are kept apart, so switching does not install it again."""
+    suffix = "-cuda" if settings.accel == "cuda" else ""
+    return settings.data_dir / "envs" / (Path(name).name + suffix)
+
+
 def is_installed(settings: Settings, name: str) -> bool:
     requirements = settings.worker_dir / "envs" / f"{Path(name).name}.txt"
-    marker = settings.data_dir / "envs" / Path(name).name / _MARKER
+    marker = env_dir(settings, name) / _MARKER
     if not (requirements.is_file() and marker.is_file()):
         return False
     return marker.read_text() == requirements_hash(requirements, settings.accel)
@@ -62,7 +68,7 @@ def ensure(
     requirements = settings.worker_dir / "envs" / f"{Path(name).name}.txt"
     if not requirements.is_file():
         raise InstallError(f"This version of the app has no '{name}' environment.")
-    target = settings.data_dir / "envs" / Path(name).name
+    target = env_dir(settings, name)
     digest = requirements_hash(requirements, settings.accel)
     marker = target / _MARKER
     if marker.is_file() and marker.read_text() == digest:
