@@ -40,7 +40,7 @@ def _cpu_count() -> int:
 
 
 def _accel(wanted: str | None) -> str:
-    """Return "cpu" or "cuda". Unless one is asked for, the GPU is used if this container has one."""
+    """Return "cpu" or "cuda": what was asked for, else the GPU if this container has one."""
     if wanted in ("cpu", "cuda"):
         return wanted
     try:
