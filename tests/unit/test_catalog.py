@@ -219,3 +219,15 @@ def test_downloaded_follows_the_workers_marker(settings, db, monkeypatch):
 def test_refreshed_models_download_their_chat_template():
     model = catalog.from_hub(hub("acme/asr", "Qwen3ASRForConditionalGeneration"), "asr")
     assert "*.jinja" in model["files"]
+
+
+def test_recognition_models_fall_back_to_16_bit_on_a_small_cpu():
+    model = {"status": "compatible", "task": "asr", "params": 2e9, "memory_gb": 5.3}
+    model["memory_cpu_gb"] = 9.6
+    assert catalog.for_device(model, "cpu", 16)["memory_gb"] == 9.6
+    small = catalog.for_device(model, "cpu", 8.6)
+    assert small["memory_gb"] == 5.3
+    assert catalog.fit(small, "cpu", 8.6)["state"] == "slow"
+    # Cloning models have no such fallback.
+    cloning = catalog.for_device({**model, "task": "tts"}, "cpu", 8.6)
+    assert catalog.fit(cloning, "cpu", 8.6)["state"] == "wont_fit"

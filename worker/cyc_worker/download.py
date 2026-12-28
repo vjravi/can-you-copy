@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import threading
+import time
 from collections.abc import Callable, Iterable
 from fnmatch import fnmatch
 from glob import escape
@@ -41,8 +42,20 @@ def wanted_files(files: Iterable[str], allow: list[str] | None) -> list[str]:
     return drop_copies(wanted, allow or ())
 
 
+waited_s = 0.0  # time spent in fetch(), so that load times can leave it out
+
+
 def fetch(model: dict) -> str:
     """Return the local snapshot directory for request["model"]."""
+    global waited_s
+    started = time.perf_counter()
+    try:
+        return _fetch(model)
+    finally:
+        waited_s += time.perf_counter() - started
+
+
+def _fetch(model: dict) -> str:
     from huggingface_hub import HfApi, constants, snapshot_download
 
     repo, revision = model["id"], model.get("revision")

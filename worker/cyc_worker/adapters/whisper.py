@@ -56,11 +56,14 @@ class WhisperAdapter(AsrAdapter):
         inputs = self.processor(
             audio, sampling_rate=RATE, return_tensors="pt", return_attention_mask=True
         ).to(self.device, self.dtype)
+        # generate() would run the encoder with its full attention maps kept, which only the
+        # decoder needs for token times. That doubles the memory, so encode first.
+        encoded = self.model.model.encoder(inputs["input_features"])
         kwargs: dict = {}
         detected = None
         if self.multilingual:
             if language is None:
-                token = int(self.model.detect_language(inputs["input_features"])[0])
+                token = int(self.model.detect_language(encoder_outputs=encoded)[0])
                 detected = next((c for c, i in self.languages.items() if i == token), None)
             kwargs = {"language": language or detected, "task": "transcribe"}
         if self.has_times:
@@ -69,6 +72,7 @@ class WhisperAdapter(AsrAdapter):
         out = self.model.generate(
             **inputs,
             **kwargs,
+            encoder_outputs=encoded,
             do_sample=False,
             num_beams=1,
             return_timestamps=False,

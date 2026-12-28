@@ -349,6 +349,7 @@ class Runner:
         if settings.hf_token:
             env["HF_TOKEN"] = settings.hf_token
 
+        self._drop_partial_downloads()
         last_event: dict = {}
         logs = process.tail()
 
@@ -371,6 +372,8 @@ class Runner:
             code = process.run(command, env, should_stop, on_line, IDLE_TIMEOUT_S)
         except process.Silent:
             raise JobError("The model stopped responding and was shut down.") from None
+        finally:
+            self._drop_partial_downloads()
         if code in (-9, 137) or last_event.get("kind") == "memory":
             raise JobError(OUT_OF_MEMORY)
         detail = "\n".join(logs)
@@ -383,6 +386,14 @@ class Runner:
         if code or last_event.get("event") != "result" or not result_file.is_file():
             raise JobError(self._clean("The model stopped unexpectedly.\n" + detail))
         return json.loads(result_file.read_text(encoding="utf-8"))
+
+    def _drop_partial_downloads(self) -> None:
+        """A stopped download is never resumed, so its partial files only take up disk space.
+
+        Safe because workers run one at a time.
+        """
+        for path in (self.settings.data_dir / "hf").rglob("*.incomplete"):
+            path.unlink(missing_ok=True)
 
     def _clip_payload(self, run: dict, clips: list[dict]) -> list[dict]:
         data = self.settings.data_dir
@@ -418,6 +429,7 @@ class Runner:
                     "clip_id": clip["id"],
                     "text": answer["text"],
                     "language": answer.get("language"),
+                    "inference_s": answer.get("inference_s"),
                     **{
                         k: score[k]
                         for k in ("wer", "cer", "errors", "ref_words", "words", "missed")
@@ -440,6 +452,7 @@ class Runner:
             "audio_s": audio_s,
             "realtime_factor": _ratio(inference, audio_s),
             "peak_memory_gb": out.get("peak_memory_gb"),
+            "precision": out.get("precision"),
             "device": self.settings.accel,
             "mean_confidence": (
                 round(sum(confidences) / len(confidences), 4) if confidences else None

@@ -119,7 +119,7 @@ JSON under `/api`. Errors are `{"detail": "Sentence a person can act on."}` with
 
 ```json
 {"clips": [{
-  "clip_id": "...", "text": "raw text", "language": "de",
+  "clip_id": "...", "text": "raw text", "language": "de", "inference_s": 0.7,
   "wer": 0.1, "cer": 0.02, "errors": {"sub": 1, "del": 0, "ins": 0}, "ref_words": 10,
   "words": [{"text": "gilt", "norm": "gilt", "confidence": 0.93, "tokens": [{"text": " gilt", "logprob": -0.07}],
              "native": {"start": 1.2, "end": 1.5}, "aligned": {"start": 1.21, "end": 1.52}, "op": "ok", "ref": "gilt"}],
@@ -127,7 +127,7 @@ JSON under `/api`. Errors are `{"detail": "Sentence a person can act on."}` with
 }]}
 ```
 
-`metrics`: `{wer, wer_low, wer_high, cer, errors: {sub, del, ins, total}, ref_words, load_s, inference_s, audio_s, realtime_factor, peak_memory_gb, device, mean_confidence, language_correct}`. Anything unknown is `null`, never `0`. `native.end` can be `null` on its own when a model gives only a start. `missed[].after_word` is -1 before the first word.
+`metrics`: `{wer, wer_low, wer_high, cer, errors: {sub, del, ins, total}, ref_words, load_s, inference_s, audio_s, realtime_factor, peak_memory_gb, precision, device, mean_confidence, language_correct}`. Anything unknown is `null`, never `0`. `native.end` can be `null` on its own when a model gives only a start. `missed[].after_word` is -1 before the first word.
 
 ## Worker protocol
 
@@ -145,7 +145,8 @@ Request:
 - `model.files` is an optional list of file name patterns. Only matching files are downloaded, because some repos hold far more than we load. Second copies of the same weights (full precision, consolidated or older formats) are skipped.
 - Progress goes to stdout, one JSON object per line: `{"event": "stage", "stage": "downloading"|"loading"|"running", "progress": 0.0, "message": "..."}`. Lines that are not JSON are logs.
 - The last event is `{"event": "result", "path": "<out_dir>/result.json"}` or `{"event": "error", "kind": "memory"|"download"|"access"|"unsupported"|"crash", "message": "..."}`.
-- Result files: `asr` -> `{load_s, peak_memory_gb, clips: [{clip_id, text, language, inference_s, words: [{text, start, end, confidence, tokens}]}]}`; `tts` -> `{load_s, peak_memory_gb, outputs: [{id, path, inference_s, duration_s}]}`; `align` -> `{texts: [{id, words: [{start, end} | null]}]}`; `similarity` -> `{pairs: [{id, score}]}`.
+- Result files: `asr` -> `{load_s, peak_memory_gb, precision, clips: [{clip_id, text, language, inference_s, words: [{text, start, end, confidence, tokens}]}]}`; `tts` -> `{load_s, peak_memory_gb, outputs: [{id, path, inference_s, duration_s}]}`; `align` -> `{texts: [{id, words: [{start, end} | null]}]}`; `similarity` -> `{pairs: [{id, score}]}`.
+- `load_s` leaves out the download. `precision` is `32-bit`, `16-bit` or `null`.
 - The worker never computes WER and never touches the database.
 
 An adapter subclasses `AsrAdapter` or `TtsAdapter`, declares `name`, and is registered in `adapters/__init__.py` with a lazy import, so one environment never imports another's libraries.
@@ -166,7 +167,7 @@ The `fake` adapter returns deterministic output with the standard library only. 
 
 - **Normalization** per language: Unicode NFKC, lower case, punctuation removed, whitespace collapsed; apostrophes and hyphens inside words are kept. German keeps umlauts and ß. Numbers are not rewritten in this version; the UI shows raw text too.
 - **WER** is word edit distance over reference words, pooled over all clips. **CER** is the same on characters.
-- **Range**: 95% bootstrap over clips when there are at least 5 clips, otherwise a Wilson interval on errors. The range is null when there are more errors than reference words. Five sentences is a small sample and the UI says so.
+- **Range**: 95% bootstrap over clips when there are at least 5 clips with differing error rates, otherwise a Wilson interval on errors, so a perfect score still gets a range. The range is null when there are more errors than reference words. Five sentences is a small sample and the UI says so.
 - **Confidence**: `word` if the model gives a score per word; `derived` is `exp(mean token logprob)` for the word's tokens; `none` if the model exposes nothing; `todo` if our adapter does not read it yet. Never comparable between models.
 - **Boundaries**: `native` from the model (Whisper gives no end for a word before a pause or at the end of a clip, so that end is unknown), `aligned` from the shared aligner. Aligner scores are never shown as confidence.
 - **Speaker similarity**: cosine similarity of speaker embeddings between the held-out real clip and the clone, using WeSpeaker ResNet34-LM.
@@ -175,9 +176,10 @@ The `fake` adapter returns deterministic output with the standard library only. 
 
 ## Working within limited resources
 
-- `memory_gb` is measured for tested models on a CPU and estimated from parameter counts otherwise. Recognition workers switch to 16-bit weights when 32-bit ones would not fit. `peak_memory_gb` in results is process memory, so on a GPU it does not include GPU memory. `fit` compares it with memory the container can use (cgroup limit, or GPU memory).
+- `memory_gb` is measured for tested models on a CPU and estimated from parameter counts otherwise. Recognition workers switch to 16-bit weights when 32-bit ones would not fit, and `fit` then uses the 16-bit figure. The precision used is saved with each result. `peak_memory_gb` in results is process memory, so on a GPU it does not include GPU memory. `fit` compares it with memory the container can use (cgroup limit, or GPU memory).
 - `recommended` on a CPU is up to 3 recognition models from different families plus the lightest cloning model, about 8 GB of models in total. On a GPU it is up to 5 and 3 that fit. Larger models stay selectable.
 - `wont_fit` blocks starting a job unless the user overrides; an out of memory exit becomes a clear message and the run continues.
+- A stopped download cannot be resumed, so its partial files are deleted.
 - Before a run, free disk space is checked against the models and environments still to be downloaded.
 
 ## Refreshing the model list

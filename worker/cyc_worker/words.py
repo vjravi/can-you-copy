@@ -91,7 +91,8 @@ def group_words(
                 indices = [i for n in spoken for i in pieces[n][1]]
                 begin = round(min(times[i][0] for i in indices), 3)
                 last = times[indices[-1]][1]
-                end = None if last is None else round(last, 3)
+                # The next token can start at the same moment; then there is no usable end.
+                end = None if last is None or round(last, 3) <= begin else round(last, 3)
             words.append(
                 {
                     "text": text[start:pos],

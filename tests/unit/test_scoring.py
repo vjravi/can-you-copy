@@ -82,6 +82,12 @@ def test_bootstrap_is_deterministic_and_brackets_the_rate():
     assert first[0] < first[1]
 
 
+def test_a_perfect_score_still_has_a_range():
+    low, high = scoring.wer_interval([(0, 10)] * 5)
+    assert low == 0
+    assert high == pytest.approx(0.0713, abs=1e-3)
+
+
 @pytest.mark.parametrize(
     ("raw", "expected"),
     [("geht´s", "geht's"), ("geht`s", "geht's"), ("l’eau", "l'eau"), ("don't", "don't")],

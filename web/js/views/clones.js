@@ -44,7 +44,7 @@ export async function show(ctx) {
     }
     const ranked = data.clones.filter(rated).sort((a, b) => average(b) - average(a));
     const tie = ranked[1] && average(ranked[0]) === average(ranked[1]);
-    ctx.setHero(tie ? 'You have a tie for first place' : ranked[0] ? `You preferred ${ranked[0].model.name || ranked[0].model}` : 'Your voice clones',
+    ctx.setHero(data.clones.length === 1 ? 'Your voice clone' : tie ? 'You have a tie for first place' : ranked[0] ? `You preferred ${ranked[0].model.name || ranked[0].model}` : 'Your voice clones',
       'Your ratings, beside the measured scores.');
   }
 

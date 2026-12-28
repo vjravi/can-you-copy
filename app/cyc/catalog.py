@@ -304,6 +304,10 @@ def is_downloaded(settings: Settings, model: dict) -> bool:
     return (settings.data_dir / "hf" / "hub" / "cyc-complete" / name).is_file()
 
 
+# Leave room for the app, the system and the display.
+USABLE = 0.9
+
+
 def fit(model: dict, accel: str, capacity_gb: float | None) -> dict:
     need = model.get("memory_gb")
     where = "GPU memory" if accel == "cuda" else "memory"
@@ -311,19 +315,27 @@ def fit(model: dict, accel: str, capacity_gb: float | None) -> dict:
         return {"state": "unknown", "reason": "No adapter can run this model yet."}
     if need is None or capacity_gb is None:
         return {"state": "unknown", "reason": "How much memory it needs is not known."}
-    # Leave room for the app, the system and the display.
-    if need > capacity_gb * 0.9:
-        reason = f"Needs about {need:g} GB of {where}; {capacity_gb:g} GB is available in total."
+    if need > capacity_gb * USABLE:
+        reason = (
+            f"Needs about {need:g} GB of {where}. There is {capacity_gb:g} GB in total, "
+            "and some of it is kept free for the system."
+        )
         return {"state": "wont_fit", "reason": reason}
     if accel == "cpu" and (model["task"] == "tts" or (model.get("params") or 0) > 1e9):
         return {"state": "slow", "reason": "Runs on a CPU, but expect a long wait."}
     return {"state": "fits", "reason": f"Needs about {need:g} GB of {where}."}
 
 
-def for_device(model: dict, accel: str) -> dict:
-    """CPUs load 32-bit weights, GPUs 16-bit, so the memory estimate differs."""
+def for_device(model: dict, accel: str, capacity_gb: float | None) -> dict:
+    """GPUs load 16-bit weights and CPUs 32-bit, so the memory estimate differs.
+
+    Recognition workers fall back to 16-bit on a CPU when 32-bit does not fit.
+    """
     cpu = model.get("memory_cpu_gb")
-    return {**model, "memory_gb": cpu} if accel == "cpu" and cpu else model
+    if accel != "cpu" or not cpu:
+        return model
+    reduced = model["task"] == "asr" and capacity_gb and cpu > capacity_gb * USABLE
+    return model if reduced else {**model, "memory_gb": cpu}
 
 
 def available(settings: Settings, model: dict) -> bool:
@@ -406,7 +418,7 @@ def present(settings: Settings, models: list[dict], language: str | None = None)
     capacity = capacity_gb(settings)
     out = []
     for model in models:
-        model = dict(for_device(model, settings.accel))
+        model = dict(for_device(model, settings.accel, capacity))
         model.pop("memory_cpu_gb", None)
         if not available(settings, model):
             model["status"] = "unsupported"

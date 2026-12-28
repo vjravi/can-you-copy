@@ -10,7 +10,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const CSP = "default-src 'self'; object-src 'none'; base-uri 'none'";
 const LANGUAGES = [['en', 'English'], ['de', 'German'], ['fr', 'French']].map(([code, name]) => ({ code, name }));
 const PROMPTS = {
-  en: ['Please call Stella about the quarterly report before Thursday afternoon.', 'The weather in Edinburgh changed quickly, so we took the earlier train.', 'Could you copy the last message and read it back to me?', 'Her thorough research through the archives took almost eighteen months.', 'I would rather record this once than explain it twice.'],
+  en: ['Please call Stella about the quarterly report before Thursday afternoon.', 'The weather in Edinburgh changed quickly, so we took the earlier train.', 'Could you copy the last message and read it back to me?', 'Her thorough research through the archives took almost the whole winter.', 'I would rather record this once than explain it twice.'],
   de: ['Bitte schicken Sie mir die Unterlagen noch vor Donnerstagnachmittag.', 'Das Wetter in München änderte sich schnell, also nahmen wir den früheren Zug.', 'Können Sie die letzte Nachricht wiederholen und langsam vorlesen?', 'Die Geschwindigkeitsbegrenzung auf der Straße gilt erst ab morgen früh.', 'Ich möchte das lieber einmal aufnehmen als zweimal erklären.'],
 };
 

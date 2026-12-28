@@ -16,7 +16,7 @@ docker compose up --build
 
 Open <http://localhost:8000>.
 
-The first test takes longer because the models and their software have to be downloaded. The default selection is about 8 GB of models, plus a few GB of software. After that, everything works offline.
+The first test takes longer because the models and their software have to be downloaded. The default selection is about 8 GB of models, plus about 2 GB of software. After that, everything works offline.
 
 ## What you get
 
@@ -30,7 +30,7 @@ The first test takes longer because the models and their software have to be dow
 ## Requirements
 
 - 8 GB of memory available to Docker. More lets you run larger models.
-- About 20 GB of free disk space for the default selection.
+- About 20 GB of free disk space for the default selection. Docker Desktop has its own disk limit, so check that your computer has the space too.
 - No GPU needed. With an NVIDIA GPU and the [container toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html):
 
 ```bash

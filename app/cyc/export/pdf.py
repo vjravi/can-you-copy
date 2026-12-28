@@ -156,6 +156,7 @@ def marked(clip: dict) -> str:
 
 
 def _summary(jobs: list[dict]) -> Table:
+    unfinished: list[int] = []
     rows = [["Model", "WER", "95% range", "CER", "Errors", "Confidence", "Speed (RTF)"]]
 
     def rank(job: dict) -> float:
@@ -166,7 +167,10 @@ def _summary(jobs: list[dict]) -> Table:
         m = job["metrics"]
         name = clean(job["model"]["name"])
         if not m:
-            rows.append([name, f"Not finished: {clean(job['status'])}", "", "", "", "", ""])
+            unfinished.append(len(rows))
+            reason = (job.get("message") or "").split("\n")[0][:200]
+            text = f"{job['status'].capitalize()}. {reason}".strip()
+            rows.append([name, clean(text), "", "", "", "", ""])
             continue
         e = m["errors"]
         span = NA
@@ -183,7 +187,9 @@ def _summary(jobs: list[dict]) -> Table:
                 number(m["realtime_factor"]),
             ]
         )
-    return _table(rows, [0.22, 0.09, 0.14, 0.08, 0.2, 0.15, 0.12])
+    table = _table(rows, [0.22, 0.09, 0.14, 0.08, 0.2, 0.15, 0.12])
+    table.setStyle(TableStyle([("SPAN", (1, i), (-1, i)) for i in unfinished]))
+    return table
 
 
 def _clones(clones: dict) -> list:
@@ -229,8 +235,9 @@ METHODS = (
     "Word error rate (WER) is the number of wrong, missed and extra words divided by the words "
     "you said, pooled over all clips. CER is the same for characters. Text is compared in lower "
     "case without punctuation; numbers are not rewritten.",
-    "The 95% range is a bootstrap over clips with five clips or more, otherwise a Wilson interval. "
-    "A few sentences are a small sample, so small differences mean little.",
+    "The 95% range is a bootstrap over clips. With fewer than five clips, or when every clip has "
+    "the same rate, it is a Wilson interval. A few sentences are a small sample, so small "
+    "differences mean little.",
     "Confidence scores are not comparable between models. Times from the shared aligner are never "
     "used as confidence.",
     "RTF is processing time divided by audio length: below 1 is faster than real time.",

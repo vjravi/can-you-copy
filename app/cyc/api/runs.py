@@ -62,7 +62,8 @@ def _chosen_models(request: Request, body: NewRun, language: str, consent: bool)
             raise HTTPException(409, f"Accept the license of {name} before using it.")
         if model["task"] == "tts" and not consent:
             raise HTTPException(409, "Confirm that you have permission to clone this voice first.")
-        fitness = catalog.fit(catalog.for_device(model, settings.accel), settings.accel, capacity)
+        sized = catalog.for_device(model, settings.accel, capacity)
+        fitness = catalog.fit(sized, settings.accel, capacity)
         if fitness["state"] == "wont_fit" and not body.override_fit:
             raise HTTPException(409, f"{name} will not fit. {fitness['reason']}")
         chosen.append(model)

@@ -143,7 +143,8 @@ def wer_interval(clips: list[tuple[int, int]]) -> tuple[float, float] | None:
     # With more errors than words (many insertions) a proportion range means nothing.
     if not words or errors > words:
         return None
-    if len(clips) >= 5:
+    # When every clip has the same rate, resampling cannot show any spread.
+    if len(clips) >= 5 and len({e / n for e, n in clips if n}) > 1:
         rng = random.Random(SEED)
         rates = []
         for _ in range(BOOTSTRAP_SAMPLES):

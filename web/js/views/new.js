@@ -97,6 +97,7 @@ export async function show(ctx) {
         state.setOrigin = tab;
         location.hash = `#/models/${state.setId}`;
       } catch (error) {
+        update();
         swap(failure, errorBox(error.message));
         next.disabled = false;
       }

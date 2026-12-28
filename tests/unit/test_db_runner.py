@@ -5,7 +5,7 @@ import pytest
 
 from cyc import envs, process
 from cyc.db import Database
-from cyc.runner import pick_reference
+from cyc.runner import Runner, pick_reference
 
 
 def test_migrations_apply_once(tmp_path):
@@ -89,3 +89,13 @@ def test_process_stops_on_request_and_on_silence():
         run_python("import time; time.sleep(30)", should_stop=lambda: True)
     with pytest.raises(process.Silent):
         run_python("import time; time.sleep(30)", idle=0.5)
+
+
+def test_partial_downloads_are_removed(settings, tmp_path):
+    db = Database(tmp_path / "app.db")
+    blobs = settings.data_dir / "hf" / "hub" / "models--a--b" / "blobs"
+    blobs.mkdir(parents=True)
+    (blobs / "abc.123.incomplete").write_bytes(b"x")
+    (blobs / "done").write_bytes(b"x")
+    Runner(settings, db)._drop_partial_downloads()
+    assert [p.name for p in blobs.iterdir()] == ["done"]

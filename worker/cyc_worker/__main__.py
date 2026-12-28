@@ -10,7 +10,7 @@ import time
 import traceback
 from pathlib import Path
 
-from . import adapters
+from . import adapters, download
 from .protocol import WorkerError, classify, emit, peak_memory_gb, stage, write_result
 
 
@@ -18,12 +18,20 @@ def _clip_count(done: int, total: int) -> tuple[float, str]:
     return done / total if total else 1.0, f"{min(done + 1, total)} of {total}"
 
 
+def _precision(adapter) -> str | None:
+    """Weights are 32-bit or 16-bit depending on free memory; it changes speed and memory."""
+    dtype = str(getattr(getattr(adapter, "model", None), "dtype", ""))
+    return {"torch.float32": "32-bit", "torch.bfloat16": "16-bit", "torch.float16": "16-bit"}.get(
+        dtype
+    )
+
+
 def run(request: dict) -> dict:
     task = request["task"]
     adapter = adapters.create(task, request["adapter"])
     started = time.perf_counter()
     adapter.load(request)
-    load_s = round(time.perf_counter() - started, 3)
+    load_s = round(time.perf_counter() - started - download.waited_s, 3)
     language = request.get("language")
     out_dir = Path(request["out_dir"])
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -44,7 +52,12 @@ def run(request: dict) -> dict:
                     "words": out["words"],
                 }
             )
-        return {"load_s": load_s, "peak_memory_gb": peak_memory_gb(), "clips": results}
+        return {
+            "load_s": load_s,
+            "peak_memory_gb": peak_memory_gb(),
+            "precision": _precision(adapter),
+            "clips": results,
+        }
 
     if task == "tts":
         if not clips:

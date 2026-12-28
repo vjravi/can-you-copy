@@ -232,8 +232,11 @@ export async function show(ctx) {
         const added = await api.addModel(id, addTask.value);
         addId.value = '';
         await reload();
-        swap(report, h('p', { class: added.status === 'unsupported' ? 'bad' : 'good', id: 'add-result' },
-          added.status === 'unsupported' ? `Added ${added.name}, but no adapter supports it yet.` : `Added ${added.name}.`));
+        const speaks = !added.languages || added.languages.includes(language);
+        swap(report, h('p', { class: added.status === 'unsupported' || !speaks ? 'bad' : 'good', id: 'add-result' },
+          added.status === 'unsupported' ? `Added ${added.name}, but no adapter supports it yet.`
+            : speaks ? `Added ${added.name}.`
+              : `Added ${added.name}. It is not listed here because it does not support ${languageName(language)}.`));
       } catch (error) {
         swap(report, errorBox(error.message));
       }

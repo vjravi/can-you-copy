@@ -55,6 +55,11 @@ def test_word_times_ignore_punctuation():
     assert (word["start"], word["end"]) == (0.5, 0.8)
 
 
+def test_word_without_length_has_no_end():
+    [word] = group_words([(" ja", [0]), (".", [1])], [-0.1, -0.1], [(3.44, 3.44), (3.44, None)])
+    assert (word["start"], word["end"]) == (3.44, None)
+
+
 def test_match_times_skips_unaligned_and_joins_pieces():
     chunks = [
         {"text": "Die", "timestamp": (0.0, 0.2)},

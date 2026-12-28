@@ -71,12 +71,13 @@ function summary(run, scored) {
 }
 
 function modelDetails(scored) {
-  return table(['Model', 'Device', 'Load time', 'Run time', 'Audio', 'Mean confidence', 'License'], scored.map((job) => [
+  return table(['Model', 'Device', 'Load time', 'Run time', 'Audio', 'Precision', 'Mean confidence', 'License'], scored.map((job) => [
     h('span', null, h('strong', null, job.model.name), h('span', { class: 'sub' }, job.model.id)),
     job.metrics.device || NA,
     fixed(job.metrics.load_s, 1, ' s'),
     fixed(job.metrics.inference_s, 1, ' s'),
     fixed(job.metrics.audio_s, 1, ' s'),
+    job.metrics.precision || NA,
     pct(job.metrics.mean_confidence, 0),
     job.model.license || NA,
   ]));

@@ -39,6 +39,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
         docs_url=None,  # the docs pages load scripts from a CDN
         redoc_url=None,
+        openapi_url=None,
     )
     app.state.settings = settings
     app.state.db = Database(settings.db_path)
