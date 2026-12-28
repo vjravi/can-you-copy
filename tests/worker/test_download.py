@@ -69,7 +69,7 @@ def test_reclaimable_cache_is_free_under_cgroup_v2(tmp_path):
     files = {
         "memory.max": "5000000000\n",
         "memory.current": "4000000000\n",
-        "memory.stat": "active_file 7\ninactive_file 3000000000\n",
+        "memory.stat": "active_file 1000000000\ninactive_file 2000000000\n",
     }
     assert cgroup_files(tmp_path, files) == 4_000_000_000
 
@@ -78,7 +78,8 @@ def test_cgroup_v1_limit_is_respected(tmp_path):
     files = {
         "memory/memory.limit_in_bytes": "5000000000\n",
         "memory/memory.usage_in_bytes": "4000000000\n",
-        "memory/memory.stat": "inactive_file 1\ntotal_inactive_file 2000000000\n",
+        "memory/memory.stat": "inactive_file 1\n"
+        "total_active_file 500000000\ntotal_inactive_file 1500000000\n",
     }
     assert cgroup_files(tmp_path, files) == 3_000_000_000
 

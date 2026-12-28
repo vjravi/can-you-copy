@@ -37,14 +37,14 @@ def available_memory(proc: str = "/proc", cgroup: str = "/sys/fs/cgroup") -> int
     return available if free is None else min(available, free)
 
 
-# (limit, usage, stat file, key of the reclaimable page cache) for cgroup v2 and v1
+# (limit, usage, stat file, prefix of its keys) for cgroup v2 and v1
 _CGROUPS = [
-    ("memory.max", "memory.current", "memory.stat", "inactive_file"),
+    ("memory.max", "memory.current", "memory.stat", ""),
     (
         "memory/memory.limit_in_bytes",
         "memory/memory.usage_in_bytes",
         "memory/memory.stat",
-        "total_inactive_file",
+        "total_",
     ),
 ]
 
@@ -54,7 +54,7 @@ def _container_free(cgroup: Path) -> int | None:
 
     Page cache that the kernel drops on demand counts as free.
     """
-    for limit_file, usage_file, stat_file, key in _CGROUPS:
+    for limit_file, usage_file, stat_file, prefix in _CGROUPS:
         try:
             limit = (cgroup / limit_file).read_text().strip()
             used = int((cgroup / usage_file).read_text())
@@ -64,8 +64,9 @@ def _container_free(cgroup: Path) -> int | None:
         except (OSError, ValueError):
             continue
         try:
-            cache = re.search(rf"^{key} (\d+)$", (cgroup / stat_file).read_text(), re.M)
+            stat = (cgroup / stat_file).read_text()
         except OSError:
-            cache = None
-        return limit - used + (int(cache.group(1)) if cache else 0)
+            stat = ""
+        cache = re.findall(rf"^{prefix}(?:in)?active_file (\d+)$", stat, re.M)
+        return limit - used + sum(map(int, cache))
     return None

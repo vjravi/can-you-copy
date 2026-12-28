@@ -21,32 +21,33 @@ def _read_int(path: Path) -> int | None:
         return None
 
 
-def _cache(path: Path, key: str) -> int:
+def _cache(path: Path, prefix: str) -> int:
     """File cache the kernel drops on demand, which counts as used but is free to take."""
     try:
         lines = path.read_text().splitlines()
     except OSError:
         return 0
-    return next((int(v) for k, _, v in (x.partition(" ") for x in lines) if k == key), 0)
+    keys = (f"{prefix}active_file", f"{prefix}inactive_file")
+    return sum(int(v) for k, _, v in (x.partition(" ") for x in lines) if k in keys)
 
 
 def memory_gb() -> tuple[float, float]:
     """Total and available memory, respecting a container limit."""
     vm = psutil.virtual_memory()
     total, available = vm.total, vm.available
-    for limit_file, usage_file, stat_file, cache_key in (
-        ("memory.max", "memory.current", "memory.stat", "inactive_file"),
+    for limit_file, usage_file, stat_file, prefix in (
+        ("memory.max", "memory.current", "memory.stat", ""),
         (
             "memory/memory.limit_in_bytes",
             "memory/memory.usage_in_bytes",
             "memory/memory.stat",
-            "total_inactive_file",
+            "total_",
         ),
     ):
         limit = _read_int(_CGROUP / limit_file)
         if limit and limit < total:
             total = limit
-            used = (_read_int(_CGROUP / usage_file) or 0) - _cache(_CGROUP / stat_file, cache_key)
+            used = (_read_int(_CGROUP / usage_file) or 0) - _cache(_CGROUP / stat_file, prefix)
             available = min(available, max(limit - used, 0))
             break
     return round(total / GB, 1), round(available / GB, 1)
