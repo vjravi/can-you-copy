@@ -92,7 +92,9 @@ export async function show(ctx) {
     return h('article', { class: 'voice', 'data-clone': clone.id },
       h('div', { class: 'row sp' },
         h('div', null, h('h3', null, data.revealed ? nameOf(clone) : clone.label), data.revealed && h('span', { class: 'note' }, clone.label)),
-        button('Play', (e) => player.toggle(clone.audio_url, e.currentTarget), { id: `play-${clone.id}`, 'aria-label': null })),
+        h('div', { class: 'row' },
+          button('Play', (e) => player.toggle(clone.audio_url, e.currentTarget), { id: `play-${clone.id}`, 'aria-label': null }),
+          h('a', { class: 'btn', id: `download-${clone.id}`, href: `/api/clones/${encodeURIComponent(clone.id)}/download`, download: '' }, 'Download'))),
       wave,
       h('div', null, SCORES.map(([key, text]) => {
         const dots = [1, 2, 3, 4, 5].map((v) => h('button', {
@@ -127,7 +129,7 @@ export async function show(ctx) {
           c.rating.like_me ?? NA, c.rating.natural ?? NA, c.rating.overall ?? NA,
           fixed(c.similarity), c.misheard ?? NA, fixed(c.realtime_factor, 2, ' s'),
         ].map((v, i) => h('td', { 'data-l': headers[i] }, v)))))),
-      h('p', { class: 'note' }, 'Similarity is measured against your held-out recording. Higher is closer. Words misheard counts mistakes when a recognition model listens to the clone.'),
+      h('p', { class: 'note' }, `Similarity compares the voice with your ${run.clips.length > 1 ? 'last recording, which the models did not learn from' : 'recording'}. Higher is closer. Words misheard counts mistakes when a recognition model listens to the clone.`),
     ];
   }
 
@@ -142,9 +144,11 @@ export async function show(ctx) {
   swap(ctx.main,
     h('section', null, top, status, outcome),
     h('section', null,
-      h('div', { class: 'row' }, real, h('span', { lang: run.language }, `“${data.text}”`)),
-      h('p', { class: 'note' }, run.clips.length > 1
-        ? 'Every clone says this same sentence. It is kept out of the audio they learn from.'
+      h('p', { class: 'say-clone' }, 'Every clone says: ', h('span', { lang: run.language, id: 'clone-text' }, `“${data.text}”`)),
+      real && h('div', { class: 'row' }, real, h('span', { class: 'note', lang: run.language }, `“${data.reference_text}”`)),
+      h('p', { class: 'note' }, data.text !== data.reference_text
+        ? `You have not recorded this sentence, so the models cannot copy how you said it. Compare the voice, not the words.${run.clips.length > 1 ? '' : ' With one clip, your recording is also what they learn from.'}`
+        : run.clips.length > 1 ? 'Every clone says this same sentence. It is kept out of the audio they learn from.'
         : 'Every clone says this same sentence. With one clip it is also what they learn from. Add a second clip next time for a fairer comparison.'),
       voices,
       h('p', { class: 'note' }, '1 is poor and 5 is excellent.'),

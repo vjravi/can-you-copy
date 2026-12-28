@@ -127,6 +127,7 @@ const mockOnly = { skip: !!process.env.CYC_URL && 'needs the mock server' };
 
 test('the model page lists both kinds, with cloning models chosen', async () => {
   await see('.mod');
+  await t.shot('models-1280');
   await noInjected();
   // A light default may preselect only one voice, and the rating test compares several.
   const voices = page.locator('[aria-label="Voice cloning"] > div > .mod > input:enabled');
@@ -171,6 +172,12 @@ test('run, reload resumes, then results', async () => {
   await t.shot('run-1280');
   await page.reload();
   await see('[role=progressbar], #to-results');
+  if (t.mock) {
+    await see('#finishing .spin');
+    await t.shot('finishing-1280');
+  }
+  await see('#to-results');
+  await t.shot('finished-1280');
   await page.locator('#to-results').click({ timeout: 60000 });
   await see('#words .w');
 });
@@ -263,6 +270,8 @@ test('blind rating, then reveal', async () => {
   assert.equal(await page.locator('#reveal').isDisabled(), true);
   await see('.cwave svg');
   await page.click('#play-real');
+  const said = await page.locator('#clone-text').innerText();
+  assert.ok(!said.includes('Straße gilt'), 'the clones repeat a recorded sentence');
   for (let i = 0; i < voices; i += 1) {
     const voice = page.locator('.voice').nth(i);
     for (let q = 0; q < 3; q += 1) await voice.locator('.q').nth(q).locator('button').nth(Math.max(0, 3 - i)).click();
@@ -271,6 +280,9 @@ test('blind rating, then reveal', async () => {
   }
   await page.locator('#progress', { hasText: `${voices} of ${voices}` }).waitFor();
   await t.shot('clones-1280');
+  const saved = page.waitForEvent('download');
+  await page.locator('.voice a', { hasText: 'Download' }).first().click();
+  assert.ok((await readFile(await (await saved).path())).length > 44);
   await page.click('#reveal');
   await see('#clone-table');
   assert.equal(await page.locator('.voice .dots button').first().isDisabled(), true);

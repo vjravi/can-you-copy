@@ -3,7 +3,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from cyc import catalog
+from cyc import catalog, prompts
 from cyc.db import new_id
 from tests.conftest import REPO, Api, wav_bytes
 
@@ -82,7 +82,7 @@ def test_blind_cloning_flow(api, client):
         assert job["metrics"] is None and job["result"] is None
 
     body = client.get(f"/api/runs/{run['id']}/clones").json()
-    assert body["revealed"] is False and body["text"] == SENTENCES[-1]
+    assert body["revealed"] is False and body["text"] not in SENTENCES
     assert body["reference_clip_id"] == run["clips"][-1]["id"]
     assert [c["label"] for c in body["clones"]] == ["Voice A", "Voice B"]
     hidden = {"model", "similarity", "misheard", "realtime_factor"}
@@ -298,7 +298,7 @@ def test_request_file_follows_the_protocol(api, settings):
     tts = requests["tts"]
     assert tts["adapter"] == "fake" and tts["language"] == "de" and len(tts["clips"]) == 1
     assert tts["clips"][0]["id"] == run["clips"][0]["id"]
-    assert tts["synth"][0]["text"] == SENTENCES[-1]
+    assert tts["synth"][0]["text"] in prompts.load("de")["clone_sentences"]
     assert tts["model"]["files"] and len(tts["model"]["revision"]) == 40
     assert len(new_id()) == 12
 

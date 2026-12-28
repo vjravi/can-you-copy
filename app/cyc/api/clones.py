@@ -1,3 +1,5 @@
+import json
+import re
 from pathlib import Path
 from typing import Annotated
 
@@ -86,6 +88,30 @@ def _play(path: Path) -> FileResponse:
 @router.get("/clones/{clone_id}/audio")
 def clone_audio(clone_id: str, request: Request):
     return _play(_clone_path(request, clone_id))
+
+
+@router.get("/clones/{clone_id}/download")
+def download_clone(clone_id: str, request: Request):
+    """The voice as a file. Its name and format give nothing away before the reveal."""
+    with db_of(request).connect() as con:
+        row = one(
+            con,
+            "SELECT k.path, k.label, r.revealed, j.model FROM clones k "
+            "JOIN runs r ON r.id = k.run_id JOIN jobs j ON j.id = k.job_id WHERE k.id = ?",
+            (clone_id,),
+            "clone",
+        )
+    path, name = _clone_path(request, clone_id), row["label"]
+    if row["revealed"]:
+        original = settings_of(request).data_dir / row["path"]
+        path = original if original.is_file() else path
+        name = json.loads(row["model"])["name"]
+    name = re.sub(r"[^a-z0-9.]+", "-", name.lower()).strip("-.") or "voice"
+    headers = {
+        "Cache-Control": "no-store",
+        "Content-Disposition": f'attachment; filename="can-you-copy-{name}.wav"',
+    }
+    return FileResponse(path, media_type="audio/wav", headers=headers)
 
 
 @router.get("/runs/{run_id}/reference/audio")

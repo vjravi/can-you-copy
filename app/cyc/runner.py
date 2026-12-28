@@ -34,13 +34,19 @@ class JobError(Exception):
 def pick_reference(clips: list[dict]) -> dict:
     """The voice sample for cloning: the longest earlier clip of 3 to 15 seconds.
 
-    The last clip is held out. With a single clip it serves both purposes.
+    The last clip is held out, to compare the clones with a recording no model has heard.
+    With a single clip it serves both purposes.
     """
     earlier = clips[:-1] or clips
     good = [c for c in earlier if 3 <= c["duration_s"] <= 15]
     if good:
         return max(good, key=lambda c: c["duration_s"])
     return min(earlier, key=lambda c: max(3 - c["duration_s"], c["duration_s"] - 15))
+
+
+def clone_text(snapshot: dict) -> str:
+    """What every clone says. Older tests used the last recorded sentence."""
+    return snapshot.get("clone_text") or snapshot["clips"][-1]["transcript"]
 
 
 def play_path(original: Path) -> Path:
@@ -173,6 +179,7 @@ class Runner:
             self.current = row["id"]
             run = dict(row)
         run["clips"] = json.loads(run["snapshot"])["clips"]
+        run["clone_text"] = clone_text(json.loads(run["snapshot"]))
         return run
 
     def _close_broken_runs(self) -> None:
@@ -477,7 +484,7 @@ class Runner:
         payload = {
             "language": run["language"],
             "clips": self._clip_payload(run, [reference]),
-            "synth": [{"id": clone_id, "text": held_out["transcript"]}],
+            "synth": [{"id": clone_id, "text": run["clone_text"]}],
         }
         out = self._worker(run["id"], "tts", model, work, payload, on_stage)
         output = next((o for o in out["outputs"] if o["id"] == clone_id), None)
@@ -503,7 +510,7 @@ class Runner:
                     run["id"],
                     model["clone_label"],
                     str(path.relative_to(self.settings.data_dir)),
-                    held_out["transcript"],
+                    run["clone_text"],
                     output.get("duration_s"),
                 ),
             )

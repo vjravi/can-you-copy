@@ -57,7 +57,6 @@ export async function show(ctx) {
 
   function draw() {
     const active = isActive(run.status);
-    tip.hidden = !active;
     const finished = run.jobs.filter((j) => j.status === 'done').length;
     const failed = run.jobs.filter((j) => j.status === 'failed').length;
     const next = active ? 'Running your test'
@@ -87,15 +86,20 @@ export async function show(ctx) {
           run = await api.cancelRun(run.id) ?? run;
           clearTimeout(timer);
           poll();
-        }), { id: 'cancel' }),
-        open && h('a', { class: 'btn go', id: 'to-results', href: hasAsr ? `#/results/${run.id}` : `#/clones/${run.id}` }, 'View results'),
-        !active && !open && h('a', { class: 'btn go', href: '#/new' }, 'Start a new test')));
+        }), { id: 'cancel' })));
     swap(jobs, run.jobs.map(jobRow));
 
     const current = run.jobs.find((j) => j.status === 'running');
-    const after = active && run.stage ? AFTER[run.stage] || run.stage : null;
+    // All models are finished, but the run is not: timings and voice checks are still to come.
+    const wrapping = active && run.jobs.every((j) => !['queued', 'running'].includes(j.status));
+    tip.hidden = !active || wrapping;
+    const after = wrapping ? AFTER[run.stage] || 'Finishing up' : null;
     swap(note,
-      after && h('p', { class: 'note', id: 'finishing' }, `${after}…`),
+      after && h('div', { class: 'wrapup', id: 'finishing' }, h('i', { class: 'spin', 'aria-hidden': 'true' }),
+        h('span', null, h('strong', null, `${after}…`), h('span', { class: 'sub' }, 'Almost done. A button to your results will appear here.'))),
+      open && h('div', { class: 'wrapup' }, h('strong', null, title),
+        h('a', { class: 'btn go', id: 'to-results', href: hasAsr ? `#/results/${run.id}` : `#/clones/${run.id}` }, 'View results')),
+      !active && !open && h('div', { class: 'wrapup' }, h('a', { class: 'btn go', href: '#/new' }, 'Start a new test')),
       run.error && h('div', { class: 'alert', role: 'alert', id: 'run-error' }, h('p', null, run.error)));
     const status = active ? after || (current ? `${current.model.name}: ${stageText(current)}` : 'Waiting to start') : title;
     if (status !== said) {

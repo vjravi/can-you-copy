@@ -111,7 +111,8 @@ export function createMock({ jobSeconds = 0.4 } = {}) {
       }
     });
     if (run.jobs.every((j) => j.status === 'done' || j.status === 'failed')) {
-      if (run.jobs.some((j) => j.task === 'asr' && j.status === 'done') && elapsed / jobSeconds < run.jobs.length + 1) {
+      // Long enough for the page, which asks once a second, to show this step.
+      if (run.jobs.some((j) => j.task === 'asr' && j.status === 'done') && elapsed < run.jobs.length * jobSeconds + 1.5) {
         run.stage = 'aligning';
         return;
       }
@@ -261,7 +262,7 @@ export function createMock({ jobSeconds = 0.4 } = {}) {
       }
       if (c === 'clones') {
         return {
-          revealed: run.revealed, reference_clip_id: run.clips.at(-1).id, reference_audio_url: `/api/clips/${run.clips.at(-1).id}/audio`, text: run.clips.at(-1).transcript,
+          revealed: run.revealed, reference_clip_id: run.clips.at(-1).id, reference_audio_url: `/api/clips/${run.clips.at(-1).id}/audio`, reference_text: run.clips.at(-1).transcript, text: 'A new sentence that nobody recorded.',
           clones: clones.map((x) => ({ id: x.id, label: x.label, audio_url: `/api/clones/${x.id}/audio`, duration_s: x.duration_s, rating: x.rating, ...(run.revealed && { model: x.model, similarity: x.similarity, misheard: x.misheard, realtime_factor: x.realtime_factor }) })),
         };
       }
@@ -280,7 +281,7 @@ export function createMock({ jobSeconds = 0.4 } = {}) {
     }
     if (a === 'clones') {
       const clone = find(db.clones, b, 'clone');
-      if (c === 'audio') return { raw: wav(clone.duration_s), type: 'audio/wav' };
+      if (c === 'audio' || c === 'download') return { raw: wav(clone.duration_s), type: 'audio/wav' };
       if (c === 'peaks') return peaks(clone.duration_s, Number(q.get('n') || 80));
       if (find(db.runs, clone.run_id, 'test').revealed) throw new Fail(409, 'Ratings are locked after reveal.');
       clone.rating = body;

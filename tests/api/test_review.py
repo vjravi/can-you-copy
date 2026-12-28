@@ -36,6 +36,8 @@ def test_clone_audio_gives_nothing_away(api, client, settings):
     created = api.set(SENTENCES)
     run = api.wait(api.start(created["id"], [WHISPER, *TTS]).json()["id"])
     body = client.get(f"/api/runs/{run['id']}/clones").json()
+    recorded = {c["transcript"] for c in client.get(f"/api/runs/{run['id']}").json()["clips"]}
+    assert body["text"] not in recorded and body["reference_text"] in recorded
     responses = [client.get(c["audio_url"]) for c in body["clones"]]
     reference = client.get(body["reference_audio_url"])
     assert len({r.headers["last-modified"] for r in responses}) == 1
@@ -194,3 +196,22 @@ def test_disk_check_counts_software_and_aligner(settings):
         tiny["download_gb"] + nano["download_gb"] + 2.0
     )
     assert required_gb(replace(real, accel="cuda"), [tiny], stored) > 7
+
+
+def test_download_hides_the_model_until_the_reveal(api, client):
+    run = api.wait(api.start(api.set(SENTENCES)["id"], TTS).json()["id"])
+    clones = client.get(f"/api/runs/{run['id']}/clones").json()["clones"]
+    clone = clones[0]
+    before = client.get(f"/api/clones/{clone['id']}/download")
+    label = clone["label"].lower().replace(" ", "-")
+    assert f'filename="can-you-copy-{label}.wav"' in before.headers["content-disposition"]
+    assert before.content == client.get(clone["audio_url"]).content
+    for c in clones:
+        scores = {"like_me": 3, "natural": 3, "overall": 3}
+        client.put(f"/api/clones/{c['id']}/rating", json=scores)
+    revealed = client.post(f"/api/runs/{run['id']}/reveal").json()["clones"]
+    name = next(c["model"]["name"] for c in revealed if c["id"] == clone["id"])
+    after = client.get(f"/api/clones/{clone['id']}/download")
+    assert name.split()[0].lower() in after.headers["content-disposition"]
+    assert after.content != before.content  # the model's own file
+    assert client.get("/api/clones/nope/download").status_code == 404

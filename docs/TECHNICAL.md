@@ -106,9 +106,10 @@ JSON under `/api`. Errors are `{"detail": "Sentence a person can act on."}` with
 - The UI polls `GET /api/runs/{id}` once a second while a run is active.
 
 **Clones**
-- `GET /api/runs/{id}/clones` -> `{revealed, reference_clip_id, reference_audio_url, text, clones: [{id, label, audio_url, duration_s, rating: {like_me, natural, overall, notes}, model?, similarity?, misheard?, realtime_factor?}]}`. Optional fields appear only after reveal; `model` has the shape of `Job.model`. `reference_clip_id` is the held-out clip. Labels are "Voice A" and so on, in random order.
+- `GET /api/runs/{id}/clones` -> `{revealed, reference_clip_id, reference_audio_url, reference_text, text, clones: [{id, label, audio_url, duration_s, rating: {like_me, natural, overall, notes}, model?, similarity?, misheard?, realtime_factor?}]}`. Optional fields appear only after reveal; `model` has the shape of `Job.model`. `reference_clip_id` is the held-out clip. Labels are "Voice A" and so on, in random order.
 - `PUT /api/clones/{id}/rating` `{like_me, natural, overall: 1..5|null, notes}`; 409 after reveal
 - `POST /api/runs/{id}/reveal`; 409 until every clone has three scores
+- `GET /api/clones/{id}/download` is the clone as a file: the neutral copy named after its label before the reveal, the model's original audio named after the model afterwards
 - `GET /api/clones/{id}/audio`, `GET /api/clones/{id}/peaks?n=`, `GET /api/runs/{id}/reference/audio`
 - To keep the rating blind, clones and the reference are served as copies with the same format and loudness, no metadata and no file times. Similarity uses the original files.
 
@@ -172,7 +173,7 @@ The `fake` adapter returns deterministic output with the standard library only. 
 - **Boundaries**: `native` from the model (Whisper gives no end for a word before a pause or at the end of a clip, so that end is unknown), `aligned` from the shared aligner. Aligner scores are never shown as confidence.
 - **Speaker similarity**: cosine similarity of speaker embeddings between the held-out real clip and the clone, using WeSpeaker ResNet34-LM.
 - **Misheard**: word errors when a recognition model listens to the clone. A model that writes "9" for "nine" counts as an error, here and in WER.
-- **Cloning protocol**: the last clip is held out and its transcript is what every clone says. The best earlier clip (3 to 15 seconds) is the reference. With one clip, that clip serves both purposes and the UI says so.
+- **Cloning protocol**: every clone says the same new sentence, picked at random from `clone_sentences` in `data/prompts`: never one of the recorded sentences, and not one from an earlier test of the character while others are left. It is saved in the run's snapshot. The last clip is held out as the recording to compare with. The best earlier clip (3 to 15 seconds) is the reference. With one clip, that clip serves both purposes and the UI says so.
 
 ## Working within limited resources
 

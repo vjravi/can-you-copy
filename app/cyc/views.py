@@ -89,7 +89,8 @@ def run_json(con, run) -> dict:
 def clones_json(con, run) -> dict:
     """Clones in label order. Nothing identifies the model until the reveal."""
     revealed = bool(run["revealed"])
-    held_out = json.loads(run["snapshot"])["clips"][-1]
+    snapshot = json.loads(run["snapshot"])
+    held_out = snapshot["clips"][-1]
     rows = []
     # While models are still running, the order clones appear in would give them away.
     if run["status"] not in ACTIVE:
@@ -117,6 +118,7 @@ def clones_json(con, run) -> dict:
         "revealed": revealed,
         "reference_clip_id": held_out["id"],
         "reference_audio_url": f"/api/runs/{run['id']}/reference/audio",
-        "text": held_out["transcript"],
+        "reference_text": held_out["transcript"],
+        "text": snapshot.get("clone_text") or held_out["transcript"],
         "clones": clones,
     }

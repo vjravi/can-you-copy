@@ -77,7 +77,7 @@ export function recordPanel(options, ctx) {
     if (gone || !ctx.alive()) return;
     if (seconds < 0.3) {
       pending = false;
-      problem = 'That was too short. Tap, read the sentence, then tap again.';
+      problem = 'That was too short. Press Record, read the sentence, then press Stop.';
       draw();
       return;
     }
@@ -127,11 +127,11 @@ export function recordPanel(options, ctx) {
   function draw() {
     const clip = options.clips.get(current);
     const recorded = !!clip;
-    const label = recording ? 'Stop recording' : recorded ? 'Record again' : 'Record';
-    const hint = recording ? 'Recording. Tap to finish'
-      : pending ? 'One moment…'
+    const label = recording ? 'Stop' : pending ? 'One moment…' : recorded ? 'Record again' : 'Record';
+    const hint = recording ? 'Recording. Press Stop when you have finished the sentence'
+      : pending ? 'Getting ready'
         : options.locked ? 'Earlier recording. Start a new one to record again'
-          : recorded ? 'Recorded. Tap to redo' : 'Tap, then read the sentence aloud';
+          : recorded ? 'Recorded' : 'Press Record, then read the sentence aloud';
     const play = recorded && !recording && button(clip.duration_s ? `Play take, ${clip.duration_s.toFixed(1)} s` : 'Play take',
       (e) => player.toggle(`${clip.audio_url}?v=${clip.stamp || 0}`, e.currentTarget), { id: 'play-take' });
     swap(root,
@@ -142,9 +142,9 @@ export function recordPanel(options, ctx) {
         h('div', { class: 'recbox' },
           problem && h('div', { class: 'alert', role: 'alert' }, h('p', null, problem)),
           !options.locked && h('button', {
-            type: 'button', id: 'rec', class: `rec${recording ? ' on' : ''}`, 'aria-label': label, disabled: pending,
+            type: 'button', id: 'rec', class: `rec${recording ? ' on' : ''}`, disabled: pending,
             onclick: () => (recording ? finish() : start()),
-          }, h('i')),
+          }, h('i', { 'aria-hidden': 'true' }), label),
           h('span', { class: 'note' }, hint),
           play,
           options.locked && button('Record something new', options.onFresh, { id: 'fresh' }),

@@ -9,7 +9,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from cyc import catalog, envs, system, views
+from cyc import catalog, envs, prompts, system, views
 from cyc.api import db_of, one, runner_of, settings_of
 from cyc.config import LANGUAGES, Settings
 from cyc.db import new_id, now
@@ -109,6 +109,14 @@ def create_run(body: NewRun, request: Request):
         clips = con.execute(
             "SELECT * FROM clips WHERE set_id = ? ORDER BY position", (body.set_id,)
         ).fetchall()
+        used = [
+            r["text"]
+            for r in con.execute(
+                "SELECT k.text FROM clones k JOIN runs r ON r.id = k.run_id "
+                "WHERE r.character_id = ? ORDER BY r.created_at",
+                (character["id"],),
+            )
+        ]
     if not clips:
         raise HTTPException(409, "Add at least one recording before running a test.")
     models = _chosen_models(request, body, set_row["language"], bool(character["consent"]))
@@ -121,6 +129,10 @@ def create_run(body: NewRun, request: Request):
     run_id = new_id()
     try:
         snapshot = {"clips": _keep_audio(settings.data_dir, run_id, clips)}
+        if speakers:
+            snapshot["clone_text"] = prompts.clone_sentence(
+                set_row["language"], [c["transcript"] for c in clips], used
+            )
         total, _ = system.memory_gb()
         machine = {
             "accelerator": settings.accel,

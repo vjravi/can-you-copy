@@ -107,7 +107,12 @@ label.f input[type=text],label.f input[type=search],label.f select{flex:1}
 .edit{width:100%;display:grid;gap:10px;justify-items:center}
 .recbox{display:grid;gap:18px;justify-items:center}
 .recbox .alert{text-align:left}
-.rec:disabled{opacity:.5;cursor:wait}
+.rec{width:auto;height:auto;min-width:190px;min-height:60px;padding:14px 30px;border-radius:30px;display:inline-flex;align-items:center;justify-content:center;gap:12px;background:var(--cor);color:#fff;font-size:19px;font-weight:600;box-shadow:0 0 0 6px #fbe9e5}
+.rec:hover{background:#a23a28}.rec i{width:16px;height:16px}.rec.on i{border-radius:3px}
+.rec:disabled{opacity:.6;cursor:wait}
+.wrapup{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;padding:22px 0;font-size:18px}.wrapup strong{font-weight:600}
+.spin{flex:none;width:30px;height:30px;border-radius:50%;border:3px solid var(--mid);border-top-color:var(--pet);animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 .list button{min-height:44px}
 .list button span:last-child{overflow-wrap:anywhere}
 .files li{display:flex;gap:10px;align-items:center;justify-content:space-between}
@@ -119,10 +124,11 @@ label.f input[type=text],label.f input[type=search],label.f select{flex:1}
 /* models */
 .tools{display:grid;gap:14px}
 .lists{display:grid;gap:48px}.lists>section{display:grid;gap:18px}
-.mod{cursor:default;grid-template-columns:44px minmax(0,1.6fr) minmax(0,1fr) minmax(0,1.2fr) minmax(0,.9fr);align-items:start}
+.mod{cursor:default;grid-template-columns:44px minmax(0,1.15fr) minmax(0,1.5fr) minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1fr);align-items:start}
+.mod .about{color:var(--soft)}
 .mod>input{margin:4px 0 0 4px}
 .mod>label{cursor:pointer;overflow-wrap:anywhere}.mod>label span{color:var(--soft)}.mod>div{overflow-wrap:anywhere}
-.mod .extra{grid-column:2/-1;font-size:13px;color:var(--soft);display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center}
+.mod .extra{grid-column:3/-1;font-size:13px;color:var(--soft);display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center}
 .mod .extra a{overflow-wrap:anywhere;display:inline-block;min-width:44px;padding:12px 0;margin:-12px 0;position:relative}
 .mod .extra span a{margin-left:4px}.mod .extra p{font-size:14px;width:100%}
 .mod .extra label{width:100%;font-size:15px;color:var(--ink)}

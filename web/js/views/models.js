@@ -69,7 +69,8 @@ export async function show(ctx) {
           draw();
         },
       }),
-      h('label', { for: id }, h('strong', null, model.name), h('span', null, model.summary || model.id)),
+      h('label', { for: id }, h('strong', null, model.name)),
+      h('div', { class: 'about' }, model.summary || model.id),
       h('div', null, h('span', null, model.license || 'License not stated'), h('span', { class: 'sub' }, facts)),
       h('div', null,
         h('span', null, model.task === 'tts' ? `${languageName(language)} cloning` : CONFIDENCE[model.confidence] || NA),
@@ -187,7 +188,7 @@ export async function show(ctx) {
     swap(lists,
       lightSet(),
       group('asr', 'Speech recognition', h('p', { class: 'note' }, 'Includes how each model reports confidence.')),
-      group('tts', 'Voice cloning', person.consent ? h('p', { class: 'note' }, 'Each model learns from your clips and says your last sentence.')
+      group('tts', 'Voice cloning', person.consent ? h('p', { class: 'note' }, 'Each model learns your voice from one of your clips, then says a new sentence you have not recorded.')
         : h('div', { class: 'notice' },
           h('p', null, `Voice cloning needs permission for ${person.name}. Speech recognition works without it.`),
           h('label', { class: 'f', for: 'consent' }, h('input', { type: 'checkbox', id: 'consent', checked: false, onchange: allowCloning }),
