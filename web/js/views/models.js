@@ -173,8 +173,19 @@ export async function show(ctx) {
       start);
   }
 
+  // Said only when the list itself shows it: the preselected models are not the slow ones.
+  function lightSet() {
+    const asr = models.filter((m) => m.task === 'asr' && usable(m));
+    const picked = asr.filter((m) => m.recommended);
+    const slower = asr.find((m) => !m.recommended && m.fit.state === 'slow');
+    if (!picked.length || !slower || picked.some((m) => m.fit.state === 'slow')) return null;
+    return h('p', { class: 'notice', id: 'light-set' },
+      `A light set is preselected. Larger, more accurate models are listed below. ${slower.fit.reason}`);
+  }
+
   function draw() {
     swap(lists,
+      lightSet(),
       group('asr', 'Speech recognition', h('p', { class: 'note' }, 'Includes how each model reports confidence.')),
       group('tts', 'Voice cloning', person.consent ? h('p', { class: 'note' }, 'Each model learns from your clips and says your last sentence.')
         : h('div', { class: 'notice' },

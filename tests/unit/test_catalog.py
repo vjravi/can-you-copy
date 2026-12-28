@@ -1,5 +1,8 @@
 import json
 import re
+import sys
+import types
+from dataclasses import replace
 
 import httpx
 import pytest
@@ -130,27 +133,84 @@ def test_fit_states():
     assert catalog.fit(model, "cuda", None)["state"] == "unknown"
 
 
-def test_small_machines_get_small_models(settings, db, monkeypatch):
-    monkeypatch.setattr(catalog.system, "memory_gb", lambda: (8.0, 6.0))
-    models = catalog.present(settings, catalog.load(db), "de")
-    picked = [m for m in models if m["recommended"]]
-    asr = [m for m in picked if m["task"] == "asr"]
-    tts = [m for m in picked if m["task"] == "tts"]
-    assert len(asr) == 5 and 1 <= len(tts) <= 3
-    assert all(m["fit"]["state"] != "wont_fit" for m in picked)
+def complete_worker(tmp_path):
+    """A worker folder with every adapter and environment present."""
+    for model in catalog.bundled():
+        for folder, name in (("cyc_worker/adapters", ".py"), ("envs", ".txt")):
+            key = model["adapter"] if name == ".py" else model["env"]
+            (tmp_path / "worker" / folder).mkdir(parents=True, exist_ok=True)
+            (tmp_path / "worker" / folder / f"{key}{name}").touch()
+    return tmp_path / "worker"
+
+
+def picks(settings, db, language="de"):
+    models = catalog.present(settings, catalog.load(db), language)
+    chosen = [m for m in models if m["recommended"]]
+    return [m for m in chosen if m["task"] == "asr"], [m for m in chosen if m["task"] == "tts"]
+
+
+@pytest.mark.parametrize("memory", [8.0, 64.0])
+def test_cpu_recommendations_are_light(settings, db, tmp_path, monkeypatch, memory):
+    monkeypatch.setattr(catalog.system, "memory_gb", lambda: (memory, memory - 2))
+    settings = replace(settings, worker_dir=complete_worker(tmp_path))
+    asr, tts = picks(settings, db)
+    assert len(asr) == 3 and len({m["adapter"] for m in asr}) == 3
+    assert all(m["fit"]["state"] == "fits" for m in asr)
+    # Every cloning model is slow on a CPU, so the lightest one is offered.
+    assert [m["id"] for m in tts] == ["Qwen/Qwen3-TTS-12Hz-0.6B-Base"]
+    assert sum(m["download_gb"] for m in asr + tts) <= 8
+
+
+def test_gpu_recommendations(settings, db, tmp_path, monkeypatch):
+    monkeypatch.setattr(catalog.system, "gpu_memory_gb", lambda _: 17.0)
+    settings = replace(settings, accel="cuda", worker_dir=complete_worker(tmp_path))
+    asr, tts = picks(settings, db)
+    assert len(asr) == 5 and len(tts) == 3
     assert {m["adapter"] for m in asr} == {"whisper", "cohere_v2", "parakeet_tdt", "qwen3_asr"}
-    assert all(m["languages"] is None or "de" in m["languages"] for m in picked)
+
+
+def test_models_without_worker_files_are_unsupported(settings, db, tmp_path, monkeypatch):
+    monkeypatch.setattr(catalog.system, "memory_gb", lambda: (64.0, 60.0))
+    worker = complete_worker(tmp_path)
+    (worker / "envs" / "qwen_tts.txt").unlink()
+    (worker / "cyc_worker" / "adapters" / "whisper.py").unlink()
+    models = catalog.present(replace(settings, worker_dir=worker), catalog.load(db), "de")
+    for model in models:
+        if model["adapter"] in ("whisper", "qwen_tts"):
+            assert model["status"] == "unsupported" and not model["recommended"]
+    assert any(m["recommended"] and m["task"] == "tts" for m in models)
     assert "files" not in models[0] and "memory_cpu_gb" not in models[0]
     assert set(next(m for m in models if m["evidence"])["evidence"]) == {"text", "url", "date"}
 
 
-def test_downloaded_needs_the_workers_marker(settings, db):
-    from dataclasses import replace
+@pytest.mark.parametrize("typed", ["OpenAI/Whisper-Tiny", "openai/WHISPER-tiny"])
+def test_other_capitals_never_replace_a_bundled_entry(db, typed):
+    before = catalog.get(db, "openai/whisper-tiny")
+    info = hub("openai/whisper-tiny", sha="c" * 40)
+    client = mock_client(lambda request: httpx.Response(200, json=info))
+    assert catalog.add(db, client, typed, "tts") == before
+    # A refresh that spells it differently only updates the counts.
+    shouted = hub("OpenAI/Whisper-Tiny", "WhisperForConditionalGeneration", downloads=7)
+    client = mock_client(lambda request: httpx.Response(200, json=[shouted]))
+    assert catalog.refresh(db, client, "likes", 1)["added"] == 0
+    after = catalog.get(db, "openai/whisper-tiny")
+    assert after == {**before, "downloads": 7, "likes": 2}
+    assert len(catalog.load(db)) == len(catalog.bundled())
 
+
+def test_downloaded_follows_the_workers_marker(settings, db, monkeypatch):
     from cyc_worker import download
 
     real = replace(settings, fake_models=False)
     model = catalog.get(db, "openai/whisper-tiny")
     assert not catalog.is_downloaded(real, model)
-    source = download.__file__
-    assert "json.dumps([repo, revision, allow])" in open(source).read()
+    # The worker writes its marker under HF_HOME/hub, and the runner sets HF_HOME to data/hf.
+    hub_cache = str(real.data_dir / "hf" / "hub")
+    module = types.ModuleType("huggingface_hub")
+    module.constants = types.SimpleNamespace(HF_HUB_CACHE=hub_cache)
+    monkeypatch.setitem(sys.modules, "huggingface_hub", module)
+    marker = download._marker(model["id"], model["revision"], model["files"])
+    marker.parent.mkdir(parents=True)
+    marker.write_text("snapshot")
+    assert catalog.is_downloaded(real, model)
+    assert not catalog.is_downloaded(real, {**model, "revision": "0" * 40})

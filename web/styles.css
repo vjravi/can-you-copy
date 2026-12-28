@@ -123,7 +123,8 @@ label.f input[type=text],label.f input[type=search],label.f select{flex:1}
 .mod>input{margin:4px 0 0 4px}
 .mod>label{cursor:pointer;overflow-wrap:anywhere}.mod>label span{color:var(--soft)}.mod>div{overflow-wrap:anywhere}
 .mod .extra{grid-column:2/-1;font-size:13px;color:var(--soft);display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center}
-.mod .extra a{overflow-wrap:anywhere}.mod .extra p{font-size:14px;width:100%}
+.mod .extra a{overflow-wrap:anywhere;display:inline-block;min-width:44px;padding:12px 0;margin:-12px 0;position:relative}
+.mod .extra span a{margin-left:4px}.mod .extra p{font-size:14px;width:100%}
 .mod .extra label{width:100%;font-size:15px;color:var(--ink)}
 .mod.off>label{cursor:default}
 .badge{display:inline-block;padding:0 8px;border-radius:6px;background:var(--tint);color:var(--pet)}

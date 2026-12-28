@@ -13,7 +13,8 @@ Z = 1.96
 
 def normalize(text: str) -> str:
     """NFKC, lower case, no punctuation except apostrophes and hyphens inside words."""
-    text = unicodedata.normalize("NFKC", text).translate(_APOSTROPHES).lower()
+    # Apostrophes first: NFKC would turn an acute accent into a space and a combining mark.
+    text = unicodedata.normalize("NFKC", text.translate(_APOSTROPHES)).lower()
     chars = []
     for ch in text:
         if ch == "'" or ch in _HYPHENS:
@@ -137,9 +138,10 @@ def error_count(reference: str, text: str) -> int:
 def wer_interval(clips: list[tuple[int, int]]) -> tuple[float, float] | None:
     """95% range for pooled WER from (errors, reference words) per clip."""
     words = sum(n for _, n in clips)
-    if not words:
-        return None
     errors = sum(e for e, _ in clips)
+    # With more errors than words (many insertions) a proportion range means nothing.
+    if not words or errors > words:
+        return None
     if len(clips) >= 5:
         rng = random.Random(SEED)
         rates = []
@@ -150,7 +152,7 @@ def wer_interval(clips: list[tuple[int, int]]) -> tuple[float, float] | None:
                 rates.append(sum(e for e, _ in sample) / n)
         rates.sort()
         return rates[int(0.025 * (len(rates) - 1))], rates[math.ceil(0.975 * (len(rates) - 1))]
-    p = min(errors / words, 1.0)
+    p = errors / words
     d = 1 + Z * Z / words
     centre = (p + Z * Z / (2 * words)) / d
     half = Z * math.sqrt(p * (1 - p) / words + Z * Z / (4 * words * words)) / d

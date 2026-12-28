@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Request
@@ -6,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from cyc import audio, views
 from cyc.api import db_of, one, settings_of
+from cyc.runner import REFERENCE_COPY, play_path
 
 router = APIRouter()
 Score = Annotated[int, Field(ge=1, le=5)] | None
@@ -67,18 +69,34 @@ def reveal(run_id: str, request: Request):
         return views.clones_json(con, _run(con, run_id))
 
 
-def _clone_path(request: Request, clone_id: str):
+def _clone_path(request: Request, clone_id: str) -> Path:
+    """The copy made for listening, never the model's own file."""
     with db_of(request).connect() as con:
         row = one(con, "SELECT path FROM clones WHERE id = ?", (clone_id,), "clone")
-    path = settings_of(request).data_dir / row["path"]
+    path = play_path(settings_of(request).data_dir / row["path"])
     if not path.is_file():
         raise HTTPException(404, "The audio for this voice is missing.")
     return path
 
 
+def _play(path: Path) -> FileResponse:
+    return FileResponse(path, media_type="audio/wav", headers={"Cache-Control": "no-store"})
+
+
 @router.get("/clones/{clone_id}/audio")
 def clone_audio(clone_id: str, request: Request):
-    return FileResponse(_clone_path(request, clone_id), media_type="audio/wav")
+    return _play(_clone_path(request, clone_id))
+
+
+@router.get("/runs/{run_id}/reference/audio")
+def reference_audio(run_id: str, request: Request):
+    """Your own recording of the sentence, prepared exactly like the clones."""
+    with db_of(request).connect() as con:
+        _run(con, run_id)
+    path = settings_of(request).data_dir / "runs" / run_id / REFERENCE_COPY
+    if not path.is_file():
+        raise HTTPException(404, "This run has no recording to compare with.")
+    return _play(path)
 
 
 @router.get("/clones/{clone_id}/peaks")

@@ -12,6 +12,18 @@ from collections.abc import Callable
 
 LOG_LINES = 8
 
+# Children get only what they need, so no token or other secret reaches build scripts.
+_PASSED_ON = (
+    "PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "LC_CTYPE", "LD_LIBRARY_PATH",
+    "SSL_CERT_FILE", "SSL_CERT_DIR", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE",
+    "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy",
+)  # fmt: skip
+
+
+def clean_env(*names: str, prefixes: tuple[str, ...] = ()) -> dict[str, str]:
+    keep = {*_PASSED_ON, *names}
+    return {k: v for k, v in os.environ.items() if k in keep or k.startswith(prefixes)}
+
 
 class Stopped(Exception):
     """The process was stopped on request."""

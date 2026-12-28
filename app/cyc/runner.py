@@ -2,7 +2,6 @@
 
 import json
 import logging
-import os
 import shutil
 import sqlite3
 import sys
@@ -19,6 +18,12 @@ log = logging.getLogger(__name__)
 
 ALIGN_MODEL = "CohereLabs/cohere-transcribe-2.0-nano"
 IDLE_TIMEOUT_S = 30 * 60  # long enough for one slow clip on a CPU
+REFERENCE_COPY = "reference.play.wav"
+# Settings a worker may inherit besides the basics. HF_TOKEN is added separately.
+WORKER_SETTINGS = (
+    "HF_ENDPOINT", "HF_HUB_OFFLINE", "HF_HUB_DOWNLOAD_TIMEOUT", "HF_HUB_DISABLE_XET",
+)  # fmt: skip
+NO_CONSENT = "Permission to clone this voice was withdrawn, so no clone was made."
 OUT_OF_MEMORY = "This model ran out of memory. Try a smaller model or close other programs."
 
 
@@ -38,6 +43,10 @@ def pick_reference(clips: list[dict]) -> dict:
     return min(earlier, key=lambda c: max(3 - c["duration_s"], c["duration_s"] - 15))
 
 
+def play_path(original: Path) -> Path:
+    return original.with_suffix(".play.wav")
+
+
 def _sum(values: list) -> float | None:
     return None if any(v is None for v in values) else round(sum(values), 3)
 
@@ -53,6 +62,7 @@ class Runner:
         self.lock = threading.Lock()
         self.current: str | None = None
         self._cancelled: set[str] = set()
+        self._broken: set[str] = set()  # runs still to be marked as failed
         self._wake = threading.Event()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -60,6 +70,7 @@ class Runner:
     # --- control -------------------------------------------------------------
 
     def start(self) -> None:
+        self._stop.clear()
         self.recover()
         self._thread = threading.Thread(target=self._loop, name="runner", daemon=True)
         self._thread.start()
@@ -70,12 +81,27 @@ class Runner:
         if self._thread:
             self._thread.join(timeout=10)
 
+    def alive(self) -> bool:
+        return self._thread is not None and self._thread.is_alive()
+
     def wake(self) -> None:
         self._wake.set()
 
     def recover(self) -> None:
         """After a restart: interrupted jobs fail, queued ones resume."""
         with self.db.connect() as con:
+            cancelled = "status IN ('queued', 'running') AND cancel_requested"
+            con.execute(
+                "UPDATE jobs SET status = 'cancelled', stage = NULL, finished_at = ? "
+                "WHERE status IN ('queued', 'running') "
+                f"AND run_id IN (SELECT id FROM runs WHERE {cancelled})",
+                (now(),),
+            )
+            con.execute(
+                "UPDATE runs SET status = 'cancelled', stage = NULL, finished_at = ? "
+                f"WHERE {cancelled}",
+                (now(),),
+            )
             con.execute(
                 "UPDATE jobs SET status = 'failed', stage = NULL, finished_at = ?, "
                 "message = ? WHERE status = 'running'",
@@ -92,6 +118,7 @@ class Runner:
             )
             if self.current == run_id:
                 self._cancelled.add(run_id)
+                con.execute("UPDATE runs SET cancel_requested = 1 WHERE id = ?", (run_id,))
             else:
                 con.execute(
                     "UPDATE runs SET status = 'cancelled', finished_at = ? "
@@ -112,6 +139,7 @@ class Runner:
     def _loop(self) -> None:
         while not self._stop.is_set():
             self._wake.clear()
+            self._close_broken_runs()
             try:
                 run = self._claim()
                 if run is None:
@@ -123,8 +151,8 @@ class Runner:
             except Exception:
                 log.exception("Run failed")
                 if self.current:
-                    self._fail_run(self.current)
-                time.sleep(0.5)
+                    self._broken.add(self.current)
+                self._stop.wait(0.5)
             finally:
                 if self.current:
                     self._cancelled.discard(self.current)
@@ -146,6 +174,15 @@ class Runner:
             run = dict(row)
         run["clips"] = json.loads(run["snapshot"])["clips"]
         return run
+
+    def _close_broken_runs(self) -> None:
+        """Mark runs that hit an internal error. Retries while the database is unwritable."""
+        for run_id in list(self._broken):
+            try:
+                self._fail_run(run_id)
+                self._broken.discard(run_id)
+            except Exception:
+                log.exception("Could not record a failed run yet")
 
     def _fail_run(self, run_id: str) -> None:
         with self.db.connect() as con:
@@ -305,12 +342,12 @@ class Runner:
         request_file = work / "request.json"
         request_file.write_text(json.dumps(request, ensure_ascii=False), encoding="utf-8")
 
-        env = dict(os.environ)
+        env = process.clean_env(*WORKER_SETTINGS, prefixes=("CUDA_", "NVIDIA_"))
         env["PYTHONPATH"] = str(settings.worker_dir)
         env["HF_HOME"] = str(settings.data_dir / "hf")
         env["PYTHONUNBUFFERED"] = "1"
-        if not settings.hf_token:
-            env.pop("HF_TOKEN", None)  # an empty value from compose is not a token
+        if settings.hf_token:
+            env["HF_TOKEN"] = settings.hf_token
 
         last_event: dict = {}
         logs = process.tail()
@@ -411,7 +448,16 @@ class Runner:
         }
         return metrics, {"clips": clips}
 
+    def _has_consent(self, run: dict) -> bool:
+        with self.db.connect() as con:
+            row = con.execute(
+                "SELECT consent FROM characters WHERE id = ?", (run["character_id"],)
+            ).fetchone()
+        return bool(row and row["consent"])
+
     def _tts_job(self, run: dict, job: dict, model: dict, on_stage) -> tuple[dict, dict]:
+        if not self._has_consent(run):
+            raise JobError(NO_CONSENT)
         reference, held_out = pick_reference(run["clips"]), run["clips"][-1]
         clone_id = new_id()
         work = self._run_dir(run["id"]) / job["id"]
@@ -425,6 +471,15 @@ class Runner:
         path = Path(output["path"]).resolve() if output else None
         if not path or not path.is_file() or not path.is_relative_to(work.resolve()):
             raise JobError("The model did not produce any audio.")
+        if not self._has_consent(run):  # withdrawn while the model was working
+            shutil.rmtree(work, ignore_errors=True)
+            raise JobError(NO_CONSENT)
+        try:
+            audio.matched_copy(path, play_path(path))
+            held_out_wav = self.settings.data_dir / held_out["path"]
+            audio.matched_copy(held_out_wav, self._run_dir(run["id"]) / REFERENCE_COPY)
+        except audio.AudioError:
+            raise JobError("The cloned audio could not be read.") from None
         with self.db.connect() as con:
             con.execute(
                 "INSERT INTO clones (id, job_id, run_id, label, path, text, duration_s) "

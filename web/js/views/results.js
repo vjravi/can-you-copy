@@ -151,8 +151,9 @@ export async function show(ctx) {
   const problems = failed.length > 0 && h('ul', { class: 'failures' }, failed.map((j) =>
     h('li', null, h('strong', null, j.model.name), ` ${j.status === 'cancelled' ? 'was cancelled' : 'failed'}. `, j.message || '')));
 
+  const runError = run.error && h('div', { class: 'alert', role: 'alert', id: 'run-error' }, h('p', null, run.error));
   if (!scored.length) {
-    swap(ctx.main, h('section', null, head, meta, problems));
+    swap(ctx.main, h('section', null, head, meta, runError, problems));
     return;
   }
 
@@ -170,7 +171,7 @@ export async function show(ctx) {
     h('summary', null, 'All metadata'), pre);
 
   swap(ctx.main,
-    h('section', null, head, meta, summary(run, scored),
+    h('section', null, head, meta, runError, summary(run, scored),
       h('p', { class: 'note rn' }, 'The pale line beside each error rate shows its likely range.'),
       run.clips.length < 5 && h('p', { class: 'note' }, 'Fewer than five sentences gives a very wide range.'),
       problems),

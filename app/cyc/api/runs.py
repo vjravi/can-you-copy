@@ -9,9 +9,9 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from cyc import catalog, system, views
+from cyc import catalog, envs, system, views
 from cyc.api import db_of, one, runner_of, settings_of
-from cyc.config import LANGUAGES
+from cyc.config import LANGUAGES, Settings
 from cyc.db import new_id, now
 from cyc.runner import ALIGN_MODEL, remove_run_files
 
@@ -31,6 +31,19 @@ def _run_row(con, run_id: str):
     return one(con, f"{views.RUN_SELECT} WHERE r.id = ?", (run_id,), "run")
 
 
+def required_gb(settings: Settings, chosen: list[dict], stored: dict[str, dict]) -> float:
+    """What a run still has to download: models, the shared aligner and environments."""
+    needed = {m["id"]: m for m in chosen}
+    if ALIGN_MODEL in stored:
+        needed[ALIGN_MODEL] = stored[ALIGN_MODEL]
+    models = sum(
+        m["download_gb"] or 0 for m in needed.values() if not catalog.is_downloaded(settings, m)
+    )
+    names = {m["env"] for m in needed.values()} | {"main"}
+    missing = sum(not envs.is_installed(settings, name) for name in names)
+    return models + missing * envs.SIZE_GB[settings.accel]
+
+
 def _chosen_models(request: Request, body: NewRun, language: str, consent: bool) -> list[dict]:
     db, settings = db_of(request), settings_of(request)
     stored = {m["id"]: m for m in catalog.load(db)}
@@ -41,7 +54,7 @@ def _chosen_models(request: Request, body: NewRun, language: str, consent: bool)
         if model is None:
             raise HTTPException(400, f"{model_id} is not in the model list.")
         name = model["name"]
-        if model["status"] == "unsupported" or not model["adapter"]:
+        if model["status"] == "unsupported" or not catalog.available(settings, model):
             raise HTTPException(400, f"{name} cannot be run by this app yet.")
         if model["languages"] is not None and language not in model["languages"]:
             raise HTTPException(400, f"{name} does not support {LANGUAGES[language]}.")
@@ -55,17 +68,12 @@ def _chosen_models(request: Request, body: NewRun, language: str, consent: bool)
         chosen.append(model)
 
     if not settings.fake_models:
-        needed = list(chosen)
-        if any(m["task"] == "asr" for m in chosen) and ALIGN_MODEL not in body.model_ids:
-            needed += [stored[ALIGN_MODEL]] if ALIGN_MODEL in stored else []
-        download = sum(
-            m["download_gb"] or 0 for m in needed if not catalog.is_downloaded(settings, m)
-        )
+        download = required_gb(settings, chosen, stored)
         free = system.disk_free_gb(settings.data_dir)
         if download > free:
             raise HTTPException(
                 409,
-                f"These models need about {download:.1f} GB of downloads, "
+                f"These models and their software need about {download:.1f} GB, "
                 f"but only {free:g} GB of disk space is free.",
             )
     return sorted(chosen, key=lambda m: m["task"] != "asr")  # recognition first

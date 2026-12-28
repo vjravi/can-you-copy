@@ -74,3 +74,18 @@ def test_bootstrap_is_deterministic_and_brackets_the_rate():
     assert first == scoring.wer_interval(clips)
     assert first[0] <= 7 / 40 <= first[1]
     assert first[0] < first[1]
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [("geht´s", "geht's"), ("geht`s", "geht's"), ("l’eau", "l'eau"), ("don't", "don't")],
+)
+def test_every_apostrophe_is_the_same(raw, expected):
+    assert scoring.normalize(raw) == expected
+
+
+def test_no_range_when_errors_exceed_the_reference():
+    assert scoring.wer_interval([(3, 1)]) is None
+    assert scoring.wer_interval([(3, 1)] * 5) is None
+    pooled = scoring.pooled([scoring.score_clip("ja", "nein nein nein", None)])
+    assert pooled["wer"] == 3 and pooled["wer_low"] is None and pooled["wer_high"] is None

@@ -9,9 +9,12 @@ function stageText(job) {
   if (job.status === 'failed') return 'Failed';
   if (job.status === 'cancelled') return 'Cancelled';
   if (job.status === 'queued') return 'Waiting';
-  const names = { downloading: 'Downloading', loading: 'Loading', running: job.task === 'tts' ? 'Cloning' : 'Transcribing' };
+  const names = { installing: 'Installing', downloading: 'Downloading', loading: 'Loading', running: job.task === 'tts' ? 'Cloning' : 'Transcribing' };
   return names[job.stage] || job.stage || 'Starting';
 }
+
+// What the app does after the last model, before the run is finished.
+const AFTER = { aligning: 'Timing the words', comparing_voices: 'Comparing voices' };
 
 function jobRow(job) {
   const done = job.status === 'done';
@@ -42,9 +45,10 @@ export async function show(ctx) {
   const warning = h('div');
   const jobs = h('div');
   const note = h('div');
+  const tip = h('p', { class: 'note' }, 'The first run of a model sets up its software and downloads its weights, which can take a long time. Later runs skip this. You can close this page; the test keeps running.');
   swap(ctx.main, h('section', null,
     top, holder, warning, jobs, note,
-    h('p', { class: 'note' }, 'The first run of a model sets up its software and downloads its weights, which can take a long time. Later runs skip this. You can close this page; the test keeps running.')));
+    tip));
 
   let timer = 0;
   let said = '';
@@ -53,6 +57,7 @@ export async function show(ctx) {
 
   function draw() {
     const active = isActive(run.status);
+    tip.hidden = !active;
     const finished = run.jobs.filter((j) => j.status === 'done').length;
     const failed = run.jobs.filter((j) => j.status === 'failed').length;
     const next = active ? 'Running your test'
@@ -61,20 +66,22 @@ export async function show(ctx) {
     if (next !== title) {
       title = next;
       ctx.setHero(title, active ? 'Models run one at a time, so the speed comparison is fair.'
-        : run.error || (run.status === 'done' ? `${plural(finished, 'model')} finished${failed ? `, ${failed} failed` : ''}.` : null));
+        : run.status === 'done' ? `${plural(finished, 'model')} finished${failed ? `, ${failed} failed` : ''}.` : null);
     }
     noteRun(run);
     ctx.drawShell();
 
     const end = run.finished_at ? Date.parse(run.finished_at) : Date.now();
-    const elapsed = duration((end - Date.parse(run.started_at || run.created_at)) / 1000);
+    const elapsed = run.started_at
+      ? `Time ${active ? 'so far' : 'taken'}: ${duration((end - Date.parse(run.started_at)) / 1000)}`
+      : active ? 'Waiting to start' : 'Did not start';
     const hasAsr = run.jobs.some((j) => j.task === 'asr');
     // A cancelled run can still hold finished models worth reading.
     const open = finished > 0 && !active;
     swap(top,
       h('div', null,
         h('h2', null, `${finished} of ${run.jobs.length} complete`),
-        h('p', { class: 'note' }, `${run.character.name}, ${languageName(run.language)}. `, h('span', { id: 'elapsed' }, `Time ${active ? 'so far' : 'taken'}: ${elapsed}`))),
+        h('p', { class: 'note' }, `${run.character.name}, ${languageName(run.language)}. `, h('span', { id: 'elapsed' }, elapsed))),
       h('div', { class: 'row' },
         active && button('Cancel test', () => confirmIn(holder, 'Cancel this test? Finished models keep their results.', 'Cancel test', async () => {
           run = await api.cancelRun(run.id) ?? run;
@@ -86,10 +93,11 @@ export async function show(ctx) {
     swap(jobs, run.jobs.map(jobRow));
 
     const current = run.jobs.find((j) => j.status === 'running');
-    // After the last model, the run stays open while the shared aligner times the words.
-    const finishing = active && run.jobs.every((j) => j.status !== 'queued' && j.status !== 'running');
-    swap(note, finishing && h('p', { class: 'note', id: 'finishing' }, 'All models are done. Finishing up, including word timings.'));
-    const status = active ? (current ? `${current.model.name}: ${stageText(current)}` : finishing ? 'Finishing up' : 'Waiting to start') : title;
+    const after = active && run.stage ? AFTER[run.stage] || run.stage : null;
+    swap(note,
+      after && h('p', { class: 'note', id: 'finishing' }, `${after}…`),
+      run.error && h('div', { class: 'alert', role: 'alert', id: 'run-error' }, h('p', null, run.error)));
+    const status = active ? after || (current ? `${current.model.name}: ${stageText(current)}` : 'Waiting to start') : title;
     if (status !== said) {
       said = status;
       announce(status);

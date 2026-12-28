@@ -56,6 +56,9 @@ _EXPAND = (
     "cardData", "config", "downloads", "gated", "library_name", "likes", "safetensors", "sha",
     "siblings", "tags",
 )  # fmt: skip
+# The starting selection on a CPU stays modest.
+CPU_ASR_PICKS = 3
+CPU_DOWNLOAD_GB = 8
 UNCHANGED = "The model list was not changed."
 _DTYPE_BYTES = {"F64": 8, "I64": 8, "F32": 4, "I32": 4, "F16": 2, "BF16": 2, "I16": 2}
 
@@ -116,6 +119,12 @@ def load(db: Database) -> list[dict]:
     with db.connect() as con:
         rows = con.execute("SELECT data FROM models ORDER BY rowid").fetchall()
     return sorted((json.loads(r["data"]) for r in rows), key=lambda m: m["origin"] != "bundled")
+
+
+def _find_any_case(con, model_id: str) -> dict | None:
+    """Hugging Face ids ignore capitals, so a different spelling is the same model."""
+    row = con.execute("SELECT data FROM models WHERE id = ? COLLATE NOCASE", (model_id,)).fetchone()
+    return json.loads(row["data"]) if row else None
 
 
 def get(db: Database, model_id: str) -> dict | None:
@@ -247,15 +256,16 @@ def refresh(db: Database, client: httpx.Client, sort: str, limit: int) -> dict:
     added = updated = runnable = 0
     with db.connect() as con:
         for model in found:
-            row = con.execute("SELECT data FROM models WHERE id = ?", (model["id"],)).fetchone()
-            if row is None:
+            old = _find_any_case(con, model["id"])
+            if old is None:
                 added += 1
             else:
                 updated += 1
-                old = json.loads(row["data"])
                 if old["origin"] == "bundled":
                     old["downloads"], old["likes"] = model["downloads"], model["likes"]
                     model = old
+                else:
+                    model["id"] = old["id"]
             runnable += model["status"] != "unsupported"
             _save(con, model)
     fetched_at = now()
@@ -271,8 +281,12 @@ def add(db: Database, client: httpx.Client, repo_id: str, task: str) -> dict | N
     info = _fetch(client, f"{HF_API}/{repo_id}", _expand())
     if not _valid_info(info):
         return None
-    model = from_hub(info, task)
     with db.connect() as con:
+        # The Hub answers with its own spelling, which may be one we already have.
+        existing = _find_any_case(con, info["id"])
+        if existing:
+            return existing
+        model = from_hub(info, task)
         _save(con, model)
     return model
 
@@ -312,6 +326,15 @@ def for_device(model: dict, accel: str) -> dict:
     return {**model, "memory_gb": cpu} if accel == "cpu" and cpu else model
 
 
+def available(settings: Settings, model: dict) -> bool:
+    """Whether this version of the worker has the adapter and environment the model needs."""
+    worker = settings.worker_dir
+    return bool(model["adapter"] and model["env"]) and (
+        (worker / "cyc_worker" / "adapters" / f"{model['adapter']}.py").is_file()
+        and (worker / "envs" / f"{model['env']}.txt").is_file()
+    )
+
+
 def capacity_gb(settings: Settings) -> float | None:
     if settings.accel == "cuda":
         return system.gpu_memory_gb(settings.accel)
@@ -322,32 +345,60 @@ def _supports(model: dict, language: str | None) -> bool:
     return not language or model["languages"] is None or language in model["languages"]
 
 
-def recommend(models: list[dict], language: str | None) -> set[str]:
-    """Up to 5 recognition and 3 cloning models that fit, spread over different families."""
-    chosen: set[str] = set()
-    for task, count in (("asr", 5), ("tts", 3)):
-        candidates = [
-            m
-            for m in models
-            if m["task"] == task
-            and m["status"] != "unsupported"
-            and m["origin"] == "bundled"
-            and not m["restricted"]
-            and not m["gated"]
-            and m["fit"]["state"] in ("fits", "slow")
-            and _supports(m, language)
-            # A language-specific model is not a good default without a chosen language.
-            and (language or m["languages"] is None or len(m["languages"]) > 1)
-        ]
-        # Lowest published error rate first; catalog order otherwise.
-        candidates.sort(key=lambda m: (m["evidence"] or {}).get("wer", float("inf")))
-        first_of_family = {}
-        for m in candidates:
-            first_of_family.setdefault(m["adapter"], m)
-        picks = list(first_of_family.values())[:count]
-        picks += [m for m in candidates if m not in picks][: count - len(picks)]
-        chosen.update(m["id"] for m in picks)
-    return chosen
+def _candidates(models: list[dict], task: str, language: str | None) -> list[dict]:
+    found = [
+        m
+        for m in models
+        if m["task"] == task
+        and m["status"] != "unsupported"
+        and m["origin"] == "bundled"
+        and not m["restricted"]
+        and not m["gated"]
+        and m["fit"]["state"] in ("fits", "slow")
+        and _supports(m, language)
+        # A language-specific model is not a good default without a chosen language.
+        and (language or m["languages"] is None or len(m["languages"]) > 1)
+    ]
+    # Lowest published error rate first; catalog order otherwise.
+    found.sort(key=lambda m: (m["evidence"] or {}).get("wer", float("inf")))
+    return found
+
+
+def _spread(candidates: list[dict], count: int) -> list[dict]:
+    """The best of each model family first, then the next best."""
+    first_of_family: dict[str, dict] = {}
+    for m in candidates:
+        first_of_family.setdefault(m["adapter"], m)
+    picks = list(first_of_family.values())[:count]
+    return picks + [m for m in candidates if m not in picks][: count - len(picks)]
+
+
+def _size(model: dict) -> float:
+    return float("inf") if model["download_gb"] is None else model["download_gb"]
+
+
+def recommend(models: list[dict], language: str | None, accel: str) -> set[str]:
+    """A starting selection: generous on a GPU, light on a CPU."""
+    asr, tts = (_candidates(models, task, language) for task in ("asr", "tts"))
+    if accel == "cuda":
+        return {m["id"] for m in _spread(asr, 5) + _spread(tts, 3)}
+
+    # One cloning model: the lightest that runs well, or the lightest at all.
+    quick = [m for m in tts if m["fit"]["state"] == "fits"]
+    picks = sorted(quick or tts, key=_size)[:1]
+    total = sum(_size(m) for m in picks)
+    families: set[str] = set()
+    for m in asr:
+        if (
+            len(families) < CPU_ASR_PICKS
+            and m["fit"]["state"] == "fits"
+            and m["adapter"] not in families
+            and total + _size(m) <= CPU_DOWNLOAD_GB
+        ):
+            families.add(m["adapter"])
+            picks.append(m)
+            total += _size(m)
+    return {m["id"] for m in picks}
 
 
 def present(settings: Settings, models: list[dict], language: str | None = None) -> list[dict]:
@@ -357,10 +408,12 @@ def present(settings: Settings, models: list[dict], language: str | None = None)
     for model in models:
         model = dict(for_device(model, settings.accel))
         model.pop("memory_cpu_gb", None)
+        if not available(settings, model):
+            model["status"] = "unsupported"
         model["fit"] = fit(model, settings.accel, capacity)
         model["downloaded"] = is_downloaded(settings, model)
         out.append(model)
-    chosen = recommend(out, language)
+    chosen = recommend(out, language, settings.accel)
     for model in out:
         model["recommended"] = model["id"] in chosen
         model.pop("files", None)

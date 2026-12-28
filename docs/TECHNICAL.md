@@ -76,7 +76,7 @@ Run and job statuses: `queued`, `running`, `done`, `failed`, `cancelled`. A run 
 JSON under `/api`. Errors are `{"detail": "Sentence a person can act on."}` with a fitting status code.
 
 **System**
-- `GET /api/system` -> `{version, accelerator: "cpu"|"cuda", gpu_memory_gb: number|null, memory_total_gb, memory_available_gb, disk_free_gb, cpu_count, languages: [{code, name}], has_hf_token}`
+- `GET /api/system` -> `{version, accelerator: "cpu"|"cuda", gpu_memory_gb: number|null, memory_total_gb, memory_available_gb, disk_free_gb, cpu_count, languages: [{code, name}], has_hf_token}`. Returns 503 if the runner has stopped; the container healthcheck uses it.
 
 **Characters**
 - `GET /api/characters` -> `[Character]`, `POST /api/characters`, `PATCH /api/characters/{id}`, `DELETE /api/characters/{id}`
@@ -106,10 +106,11 @@ JSON under `/api`. Errors are `{"detail": "Sentence a person can act on."}` with
 - The UI polls `GET /api/runs/{id}` once a second while a run is active.
 
 **Clones**
-- `GET /api/runs/{id}/clones` -> `{revealed, reference_clip_id, text, clones: [{id, label, audio_url, duration_s, rating: {like_me, natural, overall, notes}, model?, similarity?, misheard?, realtime_factor?}]}`. Optional fields appear only after reveal; `model` has the shape of `Job.model`. `reference_clip_id` is the held-out clip. Labels are "Voice A" and so on, in random order.
+- `GET /api/runs/{id}/clones` -> `{revealed, reference_clip_id, reference_audio_url, text, clones: [{id, label, audio_url, duration_s, rating: {like_me, natural, overall, notes}, model?, similarity?, misheard?, realtime_factor?}]}`. Optional fields appear only after reveal; `model` has the shape of `Job.model`. `reference_clip_id` is the held-out clip. Labels are "Voice A" and so on, in random order.
 - `PUT /api/clones/{id}/rating` `{like_me, natural, overall: 1..5|null, notes}`; 409 after reveal
 - `POST /api/runs/{id}/reveal`; 409 until every clone has three scores
-- `GET /api/clones/{id}/audio`, `GET /api/clones/{id}/peaks?n=`
+- `GET /api/clones/{id}/audio`, `GET /api/clones/{id}/peaks?n=`, `GET /api/runs/{id}/reference/audio`
+- To keep the rating blind, clones and the reference are served as copies with the same format and loudness, no metadata and no file times. Similarity uses the original files.
 
 **Exports**
 - `GET /api/runs/{id}/export.json` and `GET /api/runs/{id}/export.pdf`. Neither contains audio. System information is limited to accelerator type and memory. Clone model names appear only after reveal.
@@ -165,7 +166,7 @@ The `fake` adapter returns deterministic output with the standard library only. 
 
 - **Normalization** per language: Unicode NFKC, lower case, punctuation removed, whitespace collapsed; apostrophes and hyphens inside words are kept. German keeps umlauts and ß. Numbers are not rewritten in this version; the UI shows raw text too.
 - **WER** is word edit distance over reference words, pooled over all clips. **CER** is the same on characters.
-- **Range**: 95% bootstrap over clips when there are at least 5 clips, otherwise a Wilson interval on errors. Five sentences is a small sample and the UI says so.
+- **Range**: 95% bootstrap over clips when there are at least 5 clips, otherwise a Wilson interval on errors. The range is null when there are more errors than reference words. Five sentences is a small sample and the UI says so.
 - **Confidence**: `word` if the model gives a score per word; `derived` is `exp(mean token logprob)` for the word's tokens; `none` if the model exposes nothing; `todo` if our adapter does not read it yet. Never comparable between models.
 - **Boundaries**: `native` from the model, `aligned` from the shared aligner. Aligner scores are never shown as confidence.
 - **Speaker similarity**: cosine similarity of speaker embeddings between the held-out real clip and the clone.
@@ -175,9 +176,9 @@ The `fake` adapter returns deterministic output with the standard library only. 
 ## Working within limited resources
 
 - `memory_gb` in the catalog is an estimate for the default precision. `fit` compares it with memory the container can use (cgroup limit, or GPU memory).
-- `recommended` picks the most accurate models that fit; small machines get small models automatically.
+- `recommended` on a CPU is up to 3 recognition models from different families plus the lightest cloning model, about 8 GB of models in total. On a GPU it is up to 5 and 3 that fit. Larger models stay selectable.
 - `wont_fit` blocks starting a job unless the user overrides; an out of memory exit becomes a clear message and the run continues.
-- Before a run, free disk space is checked against what still has to be downloaded.
+- Before a run, free disk space is checked against the models and environments still to be downloaded.
 
 ## Refreshing the model list
 
@@ -196,7 +197,7 @@ The refresh fails safely: with no network, the existing list stays.
 - Recordings stay in `/data`. The only outbound traffic is to Hugging Face and package indexes, and, for Ming, its code repository. Fonts are bundled.
 - Uploads: at most 50 MB and 60 seconds per clip, decoded by `ffmpeg` with a time limit and no network protocols. File names from the browser are never used as paths.
 - The container runs as an unprivileged user. Weights load from safetensors where possible; other formats only for bundled models at pinned revisions.
-- `HF_TOKEN` is optional, is never logged and never returned by the API.
+- `HF_TOKEN` is optional, is never logged and never returned by the API. Only workers receive it, not package installs. Install scripts still run as the same user, so use a read-only token.
 
 ## Testing
 

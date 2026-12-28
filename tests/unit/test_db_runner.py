@@ -13,7 +13,7 @@ def test_migrations_apply_once(tmp_path):
     db.migrate()
     db.migrate()
     with db.connect() as con:
-        assert con.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert con.execute("PRAGMA user_version").fetchone()[0] == 3
         assert con.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
         tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert {"characters", "sets", "clips", "models", "runs", "jobs", "clones"} <= tables

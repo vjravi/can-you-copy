@@ -31,6 +31,7 @@ export function createMock({ jobSeconds = 0.4 } = {}) {
     model('cohere/transcribe-nano', 'Cohere Nano', 'asr', { confidence: 'derived' }),
     model('qwen/asr-noconf', 'Qwen ASR', 'asr', { confidence: 'none', status: 'compatible', recommended: false }),
     model('big/huge-asr', 'Huge ASR', 'asr', { recommended: false, memory_gb: 60, fit: { state: 'wont_fit', reason: 'Needs about 60 GB' } }),
+    model('big/slow-asr', 'Large ASR', 'asr', { recommended: false, memory_gb: 6, fit: { state: 'slow', reason: 'Runs on a CPU, but expect a long wait.' } }),
     model('lic/restricted-asr', 'Restricted ASR', 'asr', { recommended: false, restricted: true, license: 'Research only' }),
     model('odd/unknown-asr', 'Unknown ASR', 'asr', { recommended: false, status: 'unsupported', adapter: null, download_gb: null, origin: 'huggingface' }),
     model('qwen/tts-base', 'Qwen TTS', 'tts'),
@@ -90,7 +91,7 @@ export function createMock({ jobSeconds = 0.4 } = {}) {
     if (run.status !== 'queued' && run.status !== 'running') return;
     const elapsed = (Date.now() - run.startedMs) / 1000;
     run.status = 'running';
-    run.started_at ||= run.created_at;
+    run.started_at ||= new Date().toISOString();
     run.jobs.forEach((job, i) => {
       if (job.status === 'done' || job.status === 'failed') return;
       const t = elapsed / jobSeconds - i;
@@ -110,7 +111,13 @@ export function createMock({ jobSeconds = 0.4 } = {}) {
       }
     });
     if (run.jobs.every((j) => j.status === 'done' || j.status === 'failed')) {
+      if (run.jobs.some((j) => j.task === 'asr' && j.status === 'done') && elapsed / jobSeconds < run.jobs.length + 1) {
+        run.stage = 'aligning';
+        return;
+      }
+      run.stage = null;
       run.status = run.jobs.some((j) => j.status === 'done') ? 'done' : 'failed';
+      run.error = run.status === 'failed' ? 'No model finished. See the message next to each model.' : null;
       run.finished_at = now();
     }
   }
@@ -128,7 +135,7 @@ export function createMock({ jobSeconds = 0.4 } = {}) {
   function runView(run) {
     const base = summary(run);
     return {
-      ...base, started_at: run.started_at, error: null, language_mode: run.language_mode, clips: run.clips,
+      ...base, started_at: run.started_at || null, stage: run.stage || null, error: run.error || null, language_mode: run.language_mode, clips: run.clips,
       revealed: run.revealed, clone_count: db.clones.filter((c) => c.run_id === run.id).length,
       jobs: run.jobs.map(({ position, ...job }) => (job.task === 'tts' && !run.revealed ? { ...job, metrics: null, result: null } : job)),
     };
@@ -254,7 +261,7 @@ export function createMock({ jobSeconds = 0.4 } = {}) {
       }
       if (c === 'clones') {
         return {
-          revealed: run.revealed, reference_clip_id: run.clips.at(-1).id, text: run.clips.at(-1).transcript,
+          revealed: run.revealed, reference_clip_id: run.clips.at(-1).id, reference_audio_url: `/api/clips/${run.clips.at(-1).id}/audio`, text: run.clips.at(-1).transcript,
           clones: clones.map((x) => ({ id: x.id, label: x.label, audio_url: `/api/clones/${x.id}/audio`, duration_s: x.duration_s, rating: x.rating, ...(run.revealed && { model: x.model, similarity: x.similarity, misheard: x.misheard, realtime_factor: x.realtime_factor }) })),
         };
       }

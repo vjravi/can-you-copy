@@ -138,7 +138,7 @@ export async function show(ctx) {
   }
 
   const voices = h('div', { class: 'voices' });
-  const real = data.reference_clip_id && button('Play my recording', (e) => player.toggle(api.clipAudio(data.reference_clip_id), e.currentTarget), { id: 'play-real' });
+  const real = data.reference_audio_url && button('Play my recording', (e) => player.toggle(data.reference_audio_url, e.currentTarget), { id: 'play-real' });
   swap(ctx.main,
     h('section', null, top, status, outcome),
     h('section', null,

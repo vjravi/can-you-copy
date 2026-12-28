@@ -157,7 +157,12 @@ def marked(clip: dict) -> str:
 
 def _summary(jobs: list[dict]) -> Table:
     rows = [["Model", "WER", "95% range", "CER", "Errors", "Confidence", "Speed (RTF)"]]
-    for job in sorted(jobs, key=lambda j: (j["metrics"] or {}).get("wer") or float("inf")):
+
+    def rank(job: dict) -> float:
+        wer = (job["metrics"] or {}).get("wer")
+        return float("inf") if wer is None else wer
+
+    for job in sorted(jobs, key=rank):
         m = job["metrics"]
         name = clean(job["model"]["name"])
         if not m:
@@ -183,12 +188,11 @@ def _summary(jobs: list[dict]) -> Table:
 
 def _clones(clones: dict) -> list:
     revealed = clones["revealed"]
-    header = ["Voice", "Like me", "Natural", "Overall", "Notes"]
-    widths = [0.12, 0.09, 0.09, 0.09, 0.61]
+    header = ["Voice", "Like me", "Natural", "Overall"]
+    widths = [0.25, 0.25, 0.25, 0.25]
     if revealed:
-        header = ["Voice", "Model", "Like me", "Natural", "Overall", "Similarity", "Misheard",
-                  "Notes"]  # fmt: skip
-        widths = [0.09, 0.2, 0.09, 0.09, 0.09, 0.11, 0.1, 0.23]
+        header = ["Voice", "Model", "Like me", "Natural", "Overall", "Similarity", "Misheard"]
+        widths = [0.11, 0.31, 0.11, 0.12, 0.11, 0.12, 0.12]
     rows = [header]
     for clone in clones["clones"]:
         rating = clone["rating"]
@@ -202,13 +206,20 @@ def _clones(clones: dict) -> list:
             misheard = clone["misheard"]
             heard = NA if misheard is None else f"{misheard} word{'' if misheard == 1 else 's'}"
             row += [number(clone["similarity"]), heard]
-        rows.append([*row, clean(rating["notes"] or "")])
+        rows.append(row)
     flow = [
         Paragraph("Cloned voices", H2),
         Paragraph(f"Every voice says: {clean(clones['text'])}", BODY),
         Spacer(1, 6),
         _table(rows, widths),
     ]
+    # Notes can be long, and a table row cannot break over pages; paragraphs can.
+    for clone in clones["clones"]:
+        if notes := clone["rating"]["notes"]:
+            flow += [
+                Spacer(1, 4),
+                Paragraph(f"<b>{clean(clone['label'])}, your notes:</b> {clean(notes)}", SMALL),
+            ]
     if not revealed:
         flow += [Spacer(1, 4), Paragraph("Model names are hidden until you reveal them.", NOTE)]
     return flow

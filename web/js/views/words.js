@@ -50,7 +50,7 @@ export function wordView(run, jobs, ui, ctx, onClip) {
     const score = pc === null ? 'no confidence score' : `${pc}% confidence`;
     return h('button', {
       ...base, class: `w${wrong ? ' err' : ''}${low ? ' low' : ''}${picked ? ' pick' : ''}`,
-      title: score, 'aria-label': `${item.text}, ${score}${wrong ? ', error' : ''}`,
+      'data-score': pc, title: score, 'aria-label': `${item.text}, ${score}${wrong ? ', error' : ''}`,
     },
     h('span', { class: ui.show === 'all' && pc !== null ? 'num' : null }, ui.show === 'all' && pc !== null ? `${pc}%` : item.text),
     h('em', { class: pc === null ? 'none' : null }, pc !== null && h('i', { style: { width: `${pc}%` } })));
@@ -169,11 +169,14 @@ export function wordView(run, jobs, ui, ctx, onClip) {
 
     const slider = h('input', {
       type: 'range', id: 'threshold', min: 0, max: 95, step: 5, value: ui.threshold,
+      // Update in place: redrawing would replace the slider while it is being dragged.
       oninput: (e) => {
         ui.threshold = Number(e.target.value);
-        draw();
+        readout.textContent = `${ui.threshold}%`;
+        for (const word of root.querySelectorAll('[data-score]')) word.classList.toggle('low', Number(word.dataset.score) < ui.threshold);
       },
     });
+    const readout = h('output', null, `${ui.threshold}%`);
 
     const timing = segmented('timing', [['aligned', 'Shared aligner'], ['native', 'Each model']], ui.timing, (v) => {
       ui.timing = v;
@@ -191,7 +194,7 @@ export function wordView(run, jobs, ui, ctx, onClip) {
             draw();
           }, 'Show'),
           h('span', { class: 'row' }, 'Timing from ', timing),
-          h('label', { class: 'f', for: 'threshold' }, 'Highlight below ', h('output', null, `${ui.threshold}%`), slider)),
+          h('label', { class: 'f', for: 'threshold' }, 'Highlight below ', readout, slider)),
         scroller,
         detail(clipId, lanes)),
       h('div', { class: 'key' },

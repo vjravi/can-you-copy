@@ -116,6 +116,7 @@ def clones_json(con, run) -> dict:
     return {
         "revealed": revealed,
         "reference_clip_id": held_out["id"],
+        "reference_audio_url": f"/api/runs/{run['id']}/reference/audio",
         "text": held_out["transcript"],
         "clones": clones,
     }

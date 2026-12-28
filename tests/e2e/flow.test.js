@@ -123,36 +123,45 @@ test('upload files in German with a transcript', async () => {
   await see('#start');
 });
 
-test('refresh the model list, add by name, accept a license', async () => {
+const mockOnly = { skip: !!process.env.CYC_URL && 'needs the mock server' };
+
+test('the model page lists both kinds, with cloning models chosen', async () => {
   await see('.mod');
   await noInjected();
-  // Refresh and add by name reach Hugging Face in a real app, so only the mock runs them.
-  if (t.mock) {
-    await page.selectOption('#sort', 'likes');
-    await page.click('#refresh');
-    await see('#refresh-result');
-    await page.locator('#stamp', { hasText: 'Last refreshed' }).waitFor();
-    await noInjected();
-    t.mock.db.failRefresh = true;
-    await page.click('#refresh');
-    await page.locator('[role=alert]', { hasText: 'current list is unchanged' }).waitFor();
-    t.mock.db.failRefresh = false;
-    t.errors.length = 0; // the refused request is expected
-    await page.fill('#add-id', 'someone/new-model');
-    await page.click('#add');
-    await see('#add-result');
-    await page.fill('#search', 'restricted');
-    assert.equal(await page.locator('.mod').count(), 1);
-    await page.check('[id="model-lic/restricted-asr"]');
-    assert.equal(await page.locator('#start').isDisabled(), true);
-    await page.check('[id="accept-lic/restricted-asr"]');
-    assert.equal(await page.locator('#start').isDisabled(), false);
-    await page.fill('#search', '');
-    assert.equal(await page.locator('[id="model-big/huge-asr"]').isDisabled(), true);
-    assert.equal(await page.locator('[id="model-qwen/asr-noconf"]').isChecked(), false);
-    await page.check('[id="model-qwen/asr-noconf"]');
-  }
+  // A light default may preselect only one voice, and the rating test compares several.
+  const voices = page.locator('[aria-label="Voice cloning"] > div > .mod > input:enabled');
+  for (let i = 0; i < Math.min(2, await voices.count()); i += 1) await voices.nth(i).check();
   await page.locator('#total', { hasText: 'free on disk' }).waitFor();
+});
+
+// Refresh and add by name would reach Hugging Face in a real app.
+test('refresh the model list, add by name, accept a license', mockOnly, async () => {
+  await page.locator('#light-set', { hasText: 'expect a long wait' }).waitFor();
+  const link = await page.locator('.mod .extra a', { hasText: 'Source' }).first().boundingBox();
+  assert.ok(link.height >= 44 && link.width >= 44, `small link: ${link.width}x${link.height}`);
+  await page.selectOption('#sort', 'likes');
+  await page.click('#refresh');
+  await see('#refresh-result');
+  await page.locator('#stamp', { hasText: 'Last refreshed' }).waitFor();
+  await noInjected();
+  t.mock.db.failRefresh = true;
+  await page.click('#refresh');
+  await page.locator('[role=alert]', { hasText: 'current list is unchanged' }).waitFor();
+  t.mock.db.failRefresh = false;
+  t.errors.length = 0; // the refused request is expected
+  await page.fill('#add-id', 'someone/new-model');
+  await page.click('#add');
+  await see('#add-result');
+  await page.locator('#search').pressSequentially('restricted');
+  assert.equal(await page.locator('.mod').count(), 1);
+  await page.check('[id="model-lic/restricted-asr"]');
+  assert.equal(await page.locator('#start').isDisabled(), true);
+  await page.check('[id="accept-lic/restricted-asr"]');
+  assert.equal(await page.locator('#start').isDisabled(), false);
+  await page.fill('#search', '');
+  assert.equal(await page.locator('[id="model-big/huge-asr"]').isDisabled(), true);
+  assert.equal(await page.locator('[id="model-qwen/asr-noconf"]').isChecked(), false);
+  await page.check('[id="model-qwen/asr-noconf"]');
   await t.shot('models-1280');
 });
 
@@ -217,11 +226,32 @@ test('results: words, scores, timing, detail, playback, transcripts, exports', a
   await page.setViewportSize({ width: 1280, height: 900 });
 });
 
+test('the highlight slider can be dragged with the mouse', async () => {
+  const slider = page.locator('#threshold');
+  await slider.scrollIntoViewIfNeeded();
+  const box = await slider.boundingBox();
+  const element = await slider.elementHandle();
+  const y = box.y + box.height / 2;
+  const drag = async (fraction) => page.mouse.move(box.x + box.width * fraction, y, { steps: 5 });
+  await drag(0.6);
+  await page.mouse.down();
+  await drag(1);
+  assert.equal(await slider.inputValue(), '95');
+  assert.equal(await page.locator('#words output').innerText(), '95%');
+  assert.ok(await page.locator('#words .w.low').count() > 0);
+  await drag(0);
+  assert.equal(await slider.inputValue(), '0');
+  assert.equal(await page.locator('#words .w.low').count(), 0);
+  await drag(0.62);
+  await page.mouse.up();
+  assert.ok(await element.evaluate((e) => e.isConnected), 'the slider was replaced while dragging');
+});
+
 test('blind rating, then reveal', async () => {
   await page.click('#tab-tts');
   await see('.voice');
   const voices = await page.locator('.voice').count();
-  assert.ok(voices >= 2);
+  assert.ok(voices >= 1);
   const before = await page.locator('main').innerText();
   assert.ok(!/Qwen TTS|Vox|Chatterbox|Qwen3-TTS|Ming/.test(before), 'model names shown before reveal');
   assert.equal(await page.locator('#reveal').isDisabled(), true);
@@ -229,7 +259,7 @@ test('blind rating, then reveal', async () => {
   await page.click('#play-real');
   for (let i = 0; i < voices; i += 1) {
     const voice = page.locator('.voice').nth(i);
-    for (let q = 0; q < 3; q += 1) await voice.locator('.q').nth(q).locator('button').nth(3 - i).click();
+    for (let q = 0; q < 3; q += 1) await voice.locator('.q').nth(q).locator('button').nth(Math.max(0, 3 - i)).click();
     await voice.locator('textarea').fill(`Note ${XSS}`);
     await voice.locator('textarea').blur();
   }
@@ -310,7 +340,7 @@ test('narrow screens do not overflow', async () => {
   await page.setViewportSize({ width: 1280, height: 900 });
 });
 
-test('reopening during a test returns to it, and it can be cancelled', { skip: !!process.env.CYC_URL && 'fake runs finish too fast' }, async () => {
+test('reopening during a test returns to it, and it can be cancelled', mockOnly, async () => {
   await page.goto('/#/new');
   await see('#to-models');
   await page.selectOption('#language', 'de');
@@ -328,6 +358,22 @@ test('reopening during a test returns to it, and it can be cancelled', { skip: !
   await page.click('#confirm-yes');
   await page.locator('h1', { hasText: 'cancelled' }).waitFor();
   await t.shot('cancelled-1280');
+});
+
+test('a run that fails says why, and timing starts when the run does', mockOnly, async () => {
+  await page.goto('/#/new');
+  await see('#to-models');
+  await page.selectOption('#reuse', await page.locator('#reuse option').nth(1).getAttribute('value'));
+  await see('#fresh');
+  await page.click('#to-models');
+  await see('.mod');
+  const checked = page.locator('.mod > input:checked');
+  while (await checked.count()) await checked.first().click();
+  await page.check('[id="model-lic/restricted-asr"]');
+  await page.check('[id="accept-lic/restricted-asr"]');
+  await page.click('#start');
+  await page.locator('#elapsed', { hasText: 'Time' }).waitFor();
+  await page.locator('#run-error', { hasText: 'No model finished' }).waitFor();
 });
 
 test('unknown addresses are handled', async () => {

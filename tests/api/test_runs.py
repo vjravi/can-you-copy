@@ -5,11 +5,11 @@ from fastapi.testclient import TestClient
 
 from cyc import catalog
 from cyc.db import new_id
-from tests.conftest import Api, wav_bytes
+from tests.conftest import REPO, Api, wav_bytes
 
 WHISPER = "openai/whisper-tiny"
 QWEN = "Qwen/Qwen3-ASR-0.6B-hf"
-TTS = ["Qwen/Qwen3-TTS-12Hz-0.6B-Base", "ResembleAI/chatterbox"]
+TTS = ["Qwen/Qwen3-TTS-12Hz-0.6B-Base", "Qwen/Qwen3-TTS-12Hz-1.7B-Base"]
 SENTENCES = [
     "Bitte schicken Sie mir die Unterlagen noch vor Donnerstagnachmittag.",
     "Die Geschwindigkeitsbegrenzung auf der Straße gilt erst ab morgen früh.",
@@ -152,6 +152,11 @@ def stub_worker(folder, body):
     package.mkdir(parents=True)
     (package / "__init__.py").write_text("")
     (package / "__main__.py").write_text("import json, os, signal, sys, time\n" + body)
+    # The app only offers models whose adapter and environment files exist.
+    for kind, pattern in (("cyc_worker/adapters", "*.py"), ("envs", "*.txt")):
+        (folder / kind).mkdir(exist_ok=True)
+        for file in (REPO / "worker" / kind).glob(pattern):
+            (folder / kind / file.name).touch()
     return folder
 
 

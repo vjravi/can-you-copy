@@ -1,7 +1,6 @@
 """Isolated Python environments, installed with uv the first time they are needed."""
 
 import hashlib
-import os
 import shutil
 import sys
 from collections.abc import Callable
@@ -13,6 +12,12 @@ from cyc.config import Settings
 # Torch builds come from download.pytorch.org: uv routes only the torch packages there.
 TORCH_BACKEND = {"cpu": "cpu", "cuda": "cu128"}
 _MARKER = ".complete"
+# Rough download and disk size of one environment, mostly torch.
+SIZE_GB = {"cpu": 2.0, "cuda": 8.0}
+_UV_SETTINGS = (
+    "UV_CACHE_DIR", "UV_PYTHON_DOWNLOADS", "UV_PYTHON_PREFERENCE", "UV_DEFAULT_INDEX",
+    "UV_INDEX_URL", "UV_LINK_MODE", "UV_HTTP_TIMEOUT",
+)  # fmt: skip
 
 
 class InstallError(Exception):
@@ -36,6 +41,14 @@ def install_commands(uv: str, target: Path, requirements: Path, accel: str) -> l
         [uv, "pip", "install", "--python", str(target / "bin" / "python"),
          "--torch-backend", TORCH_BACKEND[accel], "-r", str(requirements)],
     ]  # fmt: skip
+
+
+def is_installed(settings: Settings, name: str) -> bool:
+    requirements = settings.worker_dir / "envs" / f"{Path(name).name}.txt"
+    marker = settings.data_dir / "envs" / Path(name).name / _MARKER
+    if not (requirements.is_file() and marker.is_file()):
+        return False
+    return marker.read_text() == requirements_hash(requirements, settings.accel)
 
 
 def ensure(
@@ -70,7 +83,8 @@ def ensure(
 
     for command in install_commands(uv, temp, requirements, settings.accel):
         try:
-            code = process.run(command, dict(os.environ), should_stop, on_line, idle_timeout)
+            env = process.clean_env(*_UV_SETTINGS)
+            code = process.run(command, env, should_stop, on_line, idle_timeout)
         except process.Silent:
             raise InstallError("Installing stopped responding. Check the network.") from None
         if code:
