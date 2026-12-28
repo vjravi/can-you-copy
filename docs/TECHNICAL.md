@@ -41,6 +41,7 @@ Each model runs in its own process. When the process exits, all its memory is re
 | `worker/cyc_worker/` | Worker entry point and `adapters/` |
 | `worker/envs/<name>.txt` | Pinned requirements per environment |
 | `web/` | Frontend, no build step |
+| `docs/index.html`, `docs/assets/` | Project page, served by GitHub Pages from `docs/` on `main` |
 | `tests/` | `unit/`, `api/`, `worker/`, `e2e/` |
 | `/data` (volume) | `app.db`, `audio/`, `hf/` (model cache), `envs/`, `runs/` |
 
@@ -173,7 +174,7 @@ The `fake` adapter returns deterministic output with the standard library only. 
 - **Boundaries**: `native` from the model (Whisper gives no end for a word before a pause or at the end of a clip, so that end is unknown), `aligned` from the shared aligner. Aligner scores are never shown as confidence.
 - **Speaker similarity**: cosine similarity of speaker embeddings between the held-out real clip and the clone, using WeSpeaker ResNet34-LM.
 - **Misheard**: word errors when a recognition model listens to the clone. A model that writes "9" for "nine" counts as an error, here and in WER.
-- **Cloning protocol**: every clone says the same new sentence, picked at random from `clone_sentences` in `data/prompts`: never one of the recorded sentences, and not one from an earlier test of the character while others are left. It is saved in the run's snapshot. The last clip is held out as the recording to compare with. The best earlier clip (3 to 15 seconds) is the reference. With one clip, that clip serves both purposes and the UI says so.
+- **Cloning protocol**: every clone says the same new sentence, picked at random from `sentences/clones`: never one of the recorded sentences, and not one from an earlier test of the character while others are left. It is saved in the run's snapshot. The last clip is held out as the recording to compare with. The best earlier clip (3 to 15 seconds) is the reference. With one clip, that clip serves both purposes and the UI says so.
 
 ## Working within limited resources
 
