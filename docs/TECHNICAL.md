@@ -176,7 +176,7 @@ The `fake` adapter returns deterministic output with the standard library only. 
 
 ## Working within limited resources
 
-- `memory_gb` is measured for tested models on a CPU and estimated from parameter counts otherwise. Recognition workers switch to 16-bit weights when 32-bit ones would not fit, and `fit` then uses the 16-bit figure. The precision used is saved with each result. `peak_memory_gb` in results is process memory, so on a GPU it does not include GPU memory. `fit` compares it with memory the container can use (cgroup limit, or GPU memory).
+- `memory_gb` is measured for tested models on a CPU, at the precision they ran in, and estimated from parameter counts otherwise. Converting weights to another precision needs room for both copies, so the stored precision counts. Recognition workers switch to 16-bit weights when 32-bit ones would not fit, and `fit` then uses the 16-bit figure. The precision used is saved with each result. `peak_memory_gb` in results is process memory, so on a GPU it does not include GPU memory. `fit` compares it with memory the container can use (cgroup limit, or GPU memory).
 - `recommended` on a CPU is up to 3 recognition models from different families plus the lightest cloning model, about 8 GB of models in total. On a GPU it is up to 5 and 3 that fit. Larger models stay selectable.
 - `wont_fit` blocks starting a job unless the user overrides; an out of memory exit becomes a clear message and the run continues.
 - A stopped download cannot be resumed, so its partial files are deleted.

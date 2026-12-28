@@ -228,6 +228,24 @@ def test_recognition_models_fall_back_to_16_bit_on_a_small_cpu():
     small = catalog.for_device(model, "cpu", 8.6)
     assert small["memory_gb"] == 5.3
     assert catalog.fit(small, "cpu", 8.6)["state"] == "slow"
+    measured = {**model, "memory_cpu16_gb": 6.9}
+    assert catalog.for_device(measured, "cpu", 8.6)["memory_gb"] == 6.9
+    assert catalog.for_device(measured, "cuda", 16)["memory_gb"] == 5.3
     # Cloning models have no such fallback.
     cloning = catalog.for_device({**model, "task": "tts"}, "cpu", 8.6)
     assert catalog.fit(cloning, "cpu", 8.6)["state"] == "wont_fit"
+
+
+@pytest.mark.parametrize(
+    ("params", "kind", "measured", "key"),
+    [
+        (808_878_080, "F16", 5.45, "memory_cpu_gb"),
+        (1_543_490_560, "F16", 10.02, "memory_cpu_gb"),
+        (808_878_080, "F32", 4.32, "memory_cpu_gb"),
+        (1_543_490_560, "F16", 6.81, "memory_cpu16_gb"),
+        (2_038_052_480, "BF16", 5.97, "memory_cpu16_gb"),
+    ],
+)
+def test_memory_estimate_is_close_to_measurements(params, kind, measured, key):
+    estimate = catalog._memory(params, {kind: params})[key]
+    assert measured * 0.84 <= estimate <= measured * 1.1

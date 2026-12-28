@@ -160,13 +160,23 @@ def _has_safetensors(info: dict) -> bool:
     return any(s.get("rfilename", "").endswith(".safetensors") for s in info.get("siblings") or [])
 
 
-def _memory(params: int | None) -> dict:
-    """Weights at the loaded precision plus room to work. An estimate."""
+def _memory(params: int | None, stored: dict | None = None) -> dict:
+    """Weights at the loaded precision plus room to work. An estimate.
+
+    `stored` is the number of parameters per precision in the files. Converting to another
+    precision needs room for the stored copy too.
+    """
     if not params:
-        return {"memory_gb": None, "memory_cpu_gb": None}
+        return {"memory_gb": None, "memory_cpu_gb": None, "memory_cpu16_gb": None}
+    stored = stored or {"F32": params}
+    half = sum(n for kind, n in stored.items() if kind in ("F16", "BF16"))
+    full = stored.get("F32", 0)
     return {
         "memory_gb": round(params * 2 / system.GB + 1, 1),
-        "memory_cpu_gb": round(params * 4 / system.GB + 1, 1),
+        "memory_cpu_gb": round((params * 4 + half * 2) / system.GB + 1, 1),
+        "memory_cpu16_gb": round(
+            (params * 2 + full * 4 + stored.get("F16", 0) * 2) / system.GB + 1, 1
+        ),
     }
 
 
@@ -214,7 +224,7 @@ def from_hub(info: dict, task: str) -> dict:
         "languages": languages,
         "params": params,
         "download_gb": round(size / system.GB, 2) if size else None,
-        **_memory(params),
+        **_memory(params, (info.get("safetensors") or {}).get("parameters")),
         "license": license_name,
         "restricted": license_name not in PERMISSIVE_LICENSES,
         "gated": bool(info.get("gated")),
@@ -335,7 +345,9 @@ def for_device(model: dict, accel: str, capacity_gb: float | None) -> dict:
     if accel != "cpu" or not cpu:
         return model
     reduced = model["task"] == "asr" and capacity_gb and cpu > capacity_gb * USABLE
-    return model if reduced else {**model, "memory_gb": cpu}
+    if reduced:  # reading 32-bit files into 16-bit can take more than the weights alone
+        return {**model, "memory_gb": model.get("memory_cpu16_gb") or model["memory_gb"]}
+    return {**model, "memory_gb": cpu}
 
 
 def available(settings: Settings, model: dict) -> bool:
@@ -420,6 +432,7 @@ def present(settings: Settings, models: list[dict], language: str | None = None)
     for model in models:
         model = dict(for_device(model, settings.accel, capacity))
         model.pop("memory_cpu_gb", None)
+        model.pop("memory_cpu16_gb", None)
         if not available(settings, model):
             model["status"] = "unsupported"
         model["fit"] = fit(model, settings.accel, capacity)
