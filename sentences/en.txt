@@ -1,0 +1,54 @@
+# English sentences to read aloud. One per line. Each new recording shows five at random.
+# Edit, add or remove lines, then reload the page. Lines that start with # are ignored.
+# Write numbers as words, or leave them out: "9" for "nine" counts as an error.
+
+Please call Stella about the quarterly report before Thursday afternoon.
+The weather in Edinburgh changed quickly, so we took the earlier train.
+Could you copy the last message and read it back to me?
+Her thorough research through the archives took almost the whole winter.
+I would rather record this once than explain it twice.
+The old lighthouse keeper polished the brass lamp every single evening.
+Fresh vegetables taste better when you pick them just before dinner.
+Why does the photocopier always jam when I am in a hurry?
+Judith bought a bright yellow umbrella and left it on the bus.
+The children whispered through the entire puppet show.
+Please switch off the lights and lock the back door when you leave.
+A sudden gust of wind blew the papers across the courtyard.
+He usually drinks his coffee black, but today he asked for milk.
+The museum closes early on public holidays, so check before you go.
+Their new office overlooks a quiet square with a fountain.
+Could someone explain how this ticket machine works?
+Thunder rolled over the valley long before the rain arrived.
+The recipe calls for ginger, garlic and a pinch of smoked paprika.
+My grandmother still writes letters with a fountain pen.
+We should measure the shelf again before we drill any holes.
+The orchestra rehearsed the final movement until it was perfect.
+Turn left after the bridge and follow the signs to the station.
+Her voice was hoarse after cheering at the match all afternoon.
+The software update fixed the problem but changed the menu.
+Is there a pharmacy nearby that stays open late?
+The hikers rested beside a frozen lake and shared some chocolate.
+Choose a strong password and never use it for anything else.
+The judge asked the witness to speak a little more clearly.
+Fog drifted in from the sea and swallowed the fishing boats.
+Our neighbours are away, so we are watering their tomato plants.
+The train was crowded, yet nobody said a word.
+I thought the theatre was on the other side of the river.
+She repaired the clock using nothing but a tiny screwdriver.
+Would you prefer the window seat or the aisle?
+The library lends out tools and board games as well as books.
+Dark clouds gathered, but the picnic went ahead anyway.
+The dentist recommended a softer brush and a little more patience.
+A cheerful dog followed us all the way to the village.
+They postponed the launch because of a faulty valve.
+The soup was too salty, so he added a peeled potato.
+Keep your receipt in case the shoes do not fit.
+The astronaut described the silence as strangely comforting.
+Every spring the storks return to the same crooked chimney.
+What time does the last ferry leave the island?
+The carpenter chose oak because it survives damp weather.
+You can hear the waterfall long before you see it.
+The teacher praised the pupils for asking thoughtful questions.
+Somebody has parked a van in front of the garage again.
+We laughed so loudly that the waiter came over to check on us.
+The path becomes rough and steep beyond the chapel.

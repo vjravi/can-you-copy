@@ -24,4 +24,4 @@ dev = ["pytest>=9.2.0", "ruff>=0.17.8,<0.18"]
 include = ["cyc*"]
 
 [tool.setuptools.package-data]
-cyc = ["data/*.json", "data/prompts/*.json", "data/fonts/*", "migrations/*.sql"]
+cyc = ["data/*.json", "data/fonts/*", "migrations/*.sql"]

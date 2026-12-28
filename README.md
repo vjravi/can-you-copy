@@ -51,6 +51,14 @@ The first test takes longer because the models and their software have to be dow
 - To use gated models, copy `.env.example` to `.env` and add a read-only Hugging Face token.
 - `docker compose down -v` deletes all recordings, results and models.
 
+## Change the sentences
+
+The sentences you read aloud are in plain text files, one for each language: [sentences/en.txt](sentences/en.txt), [sentences/de.txt](sentences/de.txt) and so on. Each new recording shows five at random, starting with ones you have not read yet.
+
+Open a file in any text editor, put one sentence on each line, save it and reload the page. You do not have to restart the app. Write numbers as words, because "9" for "nine" counts as an error.
+
+The sentences that cloned voices say are in [sentences/clones/](sentences/clones/). Keep them different from the ones you read.
+
 ## Contributing
 
 Start with [CLAUDE.md](CLAUDE.md) for commands and rules, and [docs/TECHNICAL.md](docs/TECHNICAL.md) for the design and how to add a model.

@@ -29,6 +29,7 @@ def settings(tmp_path) -> Settings:
         data_dir=tmp_path / "data",
         web_dir=REPO / "web",
         worker_dir=REPO / "worker",
+        sentences_dir=REPO / "sentences",
         allowed_hosts=("localhost", "127.0.0.1", "[::1]", "testserver"),
         accel="cpu",
         threads=2,

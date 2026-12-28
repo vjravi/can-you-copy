@@ -11,6 +11,7 @@ COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /usr/local/bin/uv
 COPY --from=build /opt/venv /opt/venv
 COPY web /srv/web
 COPY worker /srv/worker
+COPY sentences /srv/sentences
 
 # A new named volume copies the ownership of /data, so it must be set before VOLUME.
 RUN useradd --create-home --uid 10001 cyc && install -d -o cyc -g cyc /data
@@ -18,6 +19,7 @@ RUN useradd --create-home --uid 10001 cyc && install -d -o cyc -g cyc /data
 ENV CYC_DATA=/data \
     CYC_WEB_DIR=/srv/web \
     CYC_WORKER_DIR=/srv/worker \
+    CYC_SENTENCES_DIR=/srv/sentences \
     UV_CACHE_DIR=/data/cache/uv \
     UV_PYTHON_DOWNLOADS=never \
     PYTHONDONTWRITEBYTECODE=1 \

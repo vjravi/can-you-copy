@@ -37,7 +37,7 @@ Each model runs in its own process. When the process exits, all its memory is re
 |---|---|
 | `app/cyc/` | FastAPI app: `main.py`, `api/`, `db.py`, `runner.py`, `scoring.py`, `catalog.py`, `system.py`, `export/` |
 | `app/cyc/data/catalog.json` | Bundled model list, works offline |
-| `app/cyc/data/prompts/<lang>.json` | Five prompt sentences per language |
+| `sentences/<lang>.txt`, `sentences/clones/<lang>.txt` | Sentences to read aloud, and for clones to say. One per line, `#` for comments. Mounted into the container and read on every request |
 | `worker/cyc_worker/` | Worker entry point and `adapters/` |
 | `worker/envs/<name>.txt` | Pinned requirements per environment |
 | `web/` | Frontend, no build step |
@@ -83,7 +83,7 @@ JSON under `/api`. Errors are `{"detail": "Sentence a person can act on."}` with
 - Character: `{id, name, color, notes, consent, created_at, set_count, run_count}`
 
 **Prompts, sets and clips**
-- `GET /api/prompts?language=de` -> `{language, sentences: [string]}`
+- `GET /api/prompts?language=de&character_id=` -> `{language, sentences: [string]}`: five at random, those the character has recorded least often first. The page keeps them until the recording is used in a test or the user asks for new ones.
 - `GET /api/sets?character_id=` -> `[Set]` (without clips), `POST /api/sets` `{character_id, language, source, name?}`, `GET /api/sets/{id}` (with clips), `DELETE /api/sets/{id}`
 - Set: `{id, character_id, name, language, source, created_at, clip_count, duration_s, clips?: [Clip]}`
 - `POST /api/sets/{id}/clips` multipart `audio`, `transcript`, `position` -> Clip. Posting to a position that exists replaces it.

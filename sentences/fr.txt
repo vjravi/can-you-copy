@@ -1,0 +1,34 @@
+# French sentences to read aloud. One per line. Each new recording shows five at random.
+# Edit, add or remove lines, then reload the page. Lines that start with # are ignored.
+# Write numbers as words, or leave them out: "9" for "nine" counts as an error.
+
+Merci de m'envoyer le rapport trimestriel avant jeudi après-midi.
+Le temps a vite changé à Genève, alors nous avons pris le train précédent.
+Veuillez répéter le dernier message et le lire plus lentement.
+Ses recherches approfondies dans les archives ont duré presque tout l'hiver.
+Je préfère enregistrer cela une fois plutôt que de l'expliquer deux fois.
+La clé du jardin est accrochée à côté de la porte de la cuisine.
+Ma grand-mère prépare une tarte aux pommes chaque dimanche.
+Pourquoi l'imprimante se bloque-t-elle toujours quand je suis pressé ?
+Un violent coup de vent a dispersé les journaux sur la place.
+Pourriez-vous fermer la fenêtre, s'il vous plaît ?
+Après l'orage, l'air sentait merveilleusement bon.
+Le musée ferme plus tôt les jours fériés.
+Où puis-je trouver une pharmacie ouverte près d'ici ?
+Tournez à gauche après le pont et suivez les panneaux jusqu'à la gare.
+Nos voisins sont partis, alors nous arrosons leurs tomates.
+Le juge a demandé au témoin de parler plus clairement.
+Préférez-vous être assis près de la fenêtre ou du couloir ?
+La soupe était trop salée, alors il a ajouté une pomme de terre.
+Gardez le reçu au cas où les chaussures seraient trop petites.
+Chaque printemps, les cigognes reviennent sur la même cheminée.
+L'orchestre a répété le dernier mouvement jusqu'à la perfection.
+On entend la cascade bien avant de la voir.
+Quelqu'un a encore garé sa camionnette devant notre garage.
+À quelle heure part le dernier bateau pour l'île ?
+Le sentier devient raide et glissant derrière la chapelle.
+Un chien joyeux nous a accompagnés jusqu'au village.
+La mise à jour a corrigé l'erreur, mais elle a changé le menu.
+Les enfants chuchotaient pendant tout le spectacle.
+Elle a réparé la vieille horloge avec un minuscule tournevis.
+Malgré les nuages sombres, le pique-nique a eu lieu.

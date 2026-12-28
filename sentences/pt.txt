@@ -1,0 +1,34 @@
+# Portuguese sentences to read aloud. One per line. Each new recording shows five at random.
+# Edit, add or remove lines, then reload the page. Lines that start with # are ignored.
+# Write numbers as words, or leave them out: "9" for "nine" counts as an error.
+
+Por favor, envie-me o relatório trimestral antes de quinta-feira à tarde.
+O tempo em São João mudou depressa, por isso apanhámos o comboio anterior.
+Pode repetir a última mensagem e lê-la mais devagar?
+A sua pesquisa minuciosa nos arquivos demorou quase todo o inverno.
+Prefiro gravar isto uma vez do que explicá-lo duas vezes.
+A chave do jardim está pendurada ao lado da porta da cozinha.
+A minha avó faz uma tarte de maçã todos os domingos.
+Porque é que a impressora encrava sempre quando estou com pressa?
+Uma forte rajada de vento espalhou os jornais pela praça.
+Podia fechar a janela, por favor?
+Depois da trovoada, o ar cheirava maravilhosamente bem.
+O museu fecha mais cedo nos dias feriados.
+Onde posso encontrar uma farmácia aberta aqui perto?
+Vire à esquerda depois da ponte e siga as placas até à estação.
+Os nossos vizinhos estão de viagem, por isso regamos os tomates deles.
+O juiz pediu à testemunha que falasse com mais clareza.
+Prefere sentar-se à janela ou no corredor?
+A sopa estava muito salgada, por isso ele juntou uma batata descascada.
+Guarde o recibo, caso os sapatos não lhe sirvam.
+Todas as primaveras as cegonhas regressam à mesma chaminé.
+A orquestra ensaiou o último andamento até soar na perfeição.
+Ouve-se a cascata muito antes de a ver.
+Alguém voltou a estacionar a carrinha em frente à nossa garagem.
+A que horas parte o último barco da ilha?
+O caminho torna-se íngreme e escorregadio atrás da capela.
+Um cão alegre acompanhou-nos até à aldeia.
+A atualização corrigiu o erro, mas mudou o menu.
+As crianças sussurraram durante todo o espetáculo.
+Ela arranjou o velho relógio com uma minúscula chave de fendas.
+Apesar das nuvens escuras, o piquenique realizou-se no parque.

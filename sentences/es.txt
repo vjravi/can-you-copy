@@ -1,0 +1,34 @@
+# Spanish sentences to read aloud. One per line. Each new recording shows five at random.
+# Edit, add or remove lines, then reload the page. Lines that start with # are ignored.
+# Write numbers as words, or leave them out: "9" for "nine" counts as an error.
+
+Por favor, envíame el informe trimestral antes del jueves por la tarde.
+El tiempo cambió rápidamente en Zaragoza, así que tomamos el tren anterior.
+¿Puedes repetir el último mensaje y leerlo más despacio?
+Su investigación exhaustiva en los archivos duró casi todo el invierno.
+Prefiero grabar esto una vez que explicarlo dos veces.
+La llave del jardín está colgada junto a la puerta de la cocina.
+Mi abuela prepara una tarta de manzana todos los domingos.
+¿Por qué se atasca siempre la impresora cuando tengo prisa?
+Una fuerte ráfaga de viento esparció los periódicos por la plaza.
+¿Podría cerrar la ventana, por favor?
+Después de la tormenta, el aire olía de maravilla.
+El museo cierra más temprano los días festivos.
+¿Dónde puedo encontrar una farmacia abierta cerca de aquí?
+Gire a la izquierda después del puente y siga las señales hasta la estación.
+Nuestros vecinos están de viaje, así que regamos sus tomates.
+El juez pidió al testigo que hablara con más claridad.
+¿Prefiere sentarse junto a la ventana o en el pasillo?
+La sopa estaba muy salada, así que añadió una patata pelada.
+Guarde el recibo por si los zapatos no le quedan bien.
+Cada primavera las cigüeñas regresan a la misma chimenea.
+La orquesta ensayó el último movimiento hasta que sonó perfecto.
+La cascada se oye mucho antes de verla.
+Alguien ha vuelto a aparcar su furgoneta delante de nuestro garaje.
+¿A qué hora sale el último barco de la isla?
+El sendero se vuelve empinado y resbaladizo detrás de la capilla.
+Un perro alegre nos acompañó hasta el pueblo.
+La actualización corrigió el error, pero cambió el menú.
+Los niños susurraron durante toda la función.
+Ella reparó el viejo reloj con un destornillador diminuto.
+A pesar de las nubes oscuras, la merienda se celebró en el parque.

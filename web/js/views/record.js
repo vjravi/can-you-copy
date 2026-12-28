@@ -10,7 +10,7 @@ const MAX_SECONDS = 60;
 
 /**
  * options: sentences, language, clips (Map position -> clip), locked (an earlier set, no new takes),
- * save(position, blob, transcript), retext(position, clip, text), onFresh(), onProgress()
+ * save(position, blob, transcript), retext(position, clip, text), onFresh(), onNew(), onProgress()
  */
 export function recordPanel(options, ctx) {
   const root = h('div', { class: 'card recd' });
@@ -153,11 +153,12 @@ export function recordPanel(options, ctx) {
             draw();
             document.getElementById('said').focus();
           }, { id: 'edit-text', kind: 'txt' }))),
-      h('ul', { class: 'list' }, options.sentences.map((text, i) => h('li', null, h('button', {
+      h('div', { class: 'list' }, h('ul', null, options.sentences.map((text, i) => h('li', null, h('button', {
         type: 'button', id: `sentence-${i}`, 'aria-current': i === current && 'true', onclick: () => go(i),
       },
       h('span', { class: `ck${options.clips.has(i) ? ' y' : ''}` }, options.clips.has(i) && '✓'),
-      h('span', { lang: options.language }, text, h('span', { class: 'sr' }, options.clips.has(i) ? ', recorded' : ', not recorded')))))));
+      h('span', { lang: options.language }, text, h('span', { class: 'sr' }, options.clips.has(i) ? ', recorded' : ', not recorded')))))),
+        !options.locked && button('New sentences', options.onNew, { id: 'new-sentences', disabled: !!recording || pending })));
     paintLevels();
   }
 

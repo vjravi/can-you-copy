@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Request
 
 from cyc import prompts, system
-from cyc.api import runner_of, settings_of
+from cyc.api import db_of, runner_of, settings_of
 from cyc.config import LANGUAGES
 
 router = APIRouter()
@@ -16,7 +16,21 @@ def get_system(request: Request):
 
 
 @router.get("/prompts")
-def get_prompts(language: str = "en"):
+def get_prompts(request: Request, language: str = "en", character_id: str | None = None):
     if language not in LANGUAGES:
         raise HTTPException(404, "There are no prompt sentences for that language.")
-    return {k: v for k, v in prompts.load(language).items() if k != "clone_sentences"}
+    sentences = prompts.to_read(settings_of(request).sentences_dir, language)
+    if not sentences:
+        raise HTTPException(
+            500, f"sentences/{language}.txt is missing or empty. Add one sentence per line."
+        )
+    with db_of(request).connect() as con:
+        said = [
+            row["transcript"]
+            for row in con.execute(
+                "SELECT c.transcript FROM clips c JOIN sets s ON s.id = c.set_id "
+                "WHERE s.character_id = ?",
+                (character_id,),
+            )
+        ]
+    return {"language": language, "sentences": prompts.pick(sentences, said)}

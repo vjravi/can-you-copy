@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import httpx
 
 from cyc import catalog, system
@@ -22,9 +24,34 @@ def test_prompts(client):
     for language in ("en", "de", "fr", "es", "it", "pt"):
         body = client.get(f"/api/prompts?language={language}").json()
         assert body["language"] == language and len(body["sentences"]) == 5
-    assert "München" in client.get("/api/prompts?language=de").json()["sentences"][1]
     assert client.get("/api/prompts?language=xx").status_code == 404
     assert client.get("/api/prompts?language=../../x").status_code == 404
+
+
+def test_prompts_avoid_what_was_recorded_and_follow_the_file(client, tmp_path):
+    folder = tmp_path / "sentences"
+    folder.mkdir()
+    app = client.app
+    app.state.settings = replace(app.state.settings, sentences_dir=folder)
+    assert "sentences/de.txt" in client.get("/api/prompts?language=de").json()["detail"]
+    lines = [
+        f"Übung {word} macht Spaß." for word in ("eins", "zwei", "drei", "vier", "fünf", "sechs")
+    ]
+    (folder / "de.txt").write_text("\ufeff# Kommentar\r\n\r\n" + "\r\n".join(lines), "utf-8")
+
+    person = client.post("/api/characters", json={"name": "A"}).json()["id"]
+    made = client.post(
+        "/api/sets", json={"character_id": person, "language": "de", "source": "record"}
+    ).json()
+    client.post(
+        f"/api/sets/{made['id']}/clips",
+        files={"audio": ("a.wav", wav_bytes(), "audio/wav")},
+        data={"transcript": lines[2], "position": "0"},
+    ).raise_for_status()
+    url = f"/api/prompts?language=de&character_id={person}"
+    assert set(client.get(url).json()["sentences"]) == {*lines} - {lines[2]}
+    (folder / "de.txt").write_text(lines[0], "utf-8")
+    assert client.get(url).json()["sentences"] == [lines[0]]
 
 
 def test_host_and_origin_checks(client):

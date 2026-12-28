@@ -91,6 +91,22 @@ test('record takes with the fake microphone, play, redo and edit the text', asyn
   await t.shot('record-1280');
 });
 
+test('sentences stay during a recording, and new ones can be asked for', async () => {
+  const shown = () => page.locator('.list li').allTextContents();
+  const before = await shown();
+  await page.reload();
+  await see('#sentence-0');
+  assert.deepEqual(await shown(), before);
+  await page.click('#new-sentences');
+  await page.locator('#hint', { hasText: '0 of 5' }).waitFor();
+  const after = await shown();
+  assert.equal(after.length, 5);
+  assert.equal(after.filter((x) => before.includes(x)).length, 0);
+  await see('#reuse'); // the earlier recordings are kept
+  await takeRecording();
+  await page.locator('#hint', { hasText: '1 of 5' }).waitFor();
+});
+
 test('blocked and missing microphones are explained', async () => {
   const other = await t.context.newPage();
   await other.addInitScript(() => {

@@ -22,6 +22,7 @@ class Settings:
     data_dir: Path
     web_dir: Path
     worker_dir: Path
+    sentences_dir: Path
     allowed_hosts: tuple[str, ...]
     accel: str
     threads: int
@@ -57,6 +58,7 @@ def load() -> Settings:
         data_dir=Path(env.get("CYC_DATA") or "/data").resolve(),
         web_dir=Path(env.get("CYC_WEB_DIR") or REPO / "web").resolve(),
         worker_dir=Path(env.get("CYC_WORKER_DIR") or REPO / "worker").resolve(),
+        sentences_dir=Path(env.get("CYC_SENTENCES_DIR") or REPO / "sentences").resolve(),
         allowed_hosts=tuple(h.strip().lower() for h in hosts.split(",") if h.strip()),
         accel=_accel(env.get("CYC_ACCEL")),
         threads=int(env.get("CYC_THREADS") or 0) or _cpu_count(),

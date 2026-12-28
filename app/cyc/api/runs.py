@@ -131,7 +131,9 @@ def create_run(body: NewRun, request: Request):
         snapshot = {"clips": _keep_audio(settings.data_dir, run_id, clips)}
         if speakers:
             snapshot["clone_text"] = prompts.clone_sentence(
-                set_row["language"], [c["transcript"] for c in clips], used
+                prompts.for_clones(settings.sentences_dir, set_row["language"]),
+                [c["transcript"] for c in clips],
+                used,
             )
         total, _ = system.memory_gb()
         machine = {

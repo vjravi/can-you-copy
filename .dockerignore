@@ -3,6 +3,7 @@
 !app
 !web
 !worker
+!sentences
 **/__pycache__
 **/*.pyc
 **/*.egg-info

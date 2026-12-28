@@ -25,7 +25,7 @@ export function createMock({ jobSeconds = 0.4 } = {}) {
   let n = 0;
   const id = () => `id${String(++n).padStart(10, '0')}`;
   const now = () => new Date(Date.now() + n).toISOString();
-  const db = { characters: [], sets: [], clips: new Map(), runs: [], clones: [], refreshed: { fetched_at: null, sort: null }, failRefresh: false };
+  const db = { characters: [], sets: [], clips: new Map(), runs: [], clones: [], refreshed: { fetched_at: null, sort: null }, failRefresh: false, asked: 0 };
   const models = [
     model('openai/whisper-small', 'Whisper small', 'asr', { evidence: { text: 'Published error rate', url: 'https://huggingface.co/openai/whisper-small', date: '2026-01-01' } }),
     model('cohere/transcribe-nano', 'Cohere Nano', 'asr', { confidence: 'derived' }),
@@ -166,7 +166,7 @@ export function createMock({ jobSeconds = 0.4 } = {}) {
     const [a, b, c] = path;
     const q = url.searchParams;
     if (a === 'system') return { version: '0.1.0', accelerator: 'cpu', gpu_memory_gb: null, gpu_unused: false, memory_total_gb: 8, memory_available_gb: 6, disk_free_gb: 40, cpu_count: 4, languages: LANGUAGES, has_hf_token: false };
-    if (a === 'prompts') return { language: q.get('language'), sentences: PROMPTS[q.get('language')] || PROMPTS.en };
+    if (a === 'prompts') return { language: q.get('language'), sentences: (PROMPTS[q.get('language')] || PROMPTS.en).map((x) => (db.asked++ ? `${x} ${db.asked}` : x)) };
     if (a === 'characters') {
       if (!b && method === 'GET') return db.characters.map(characterView);
       if (!b) {

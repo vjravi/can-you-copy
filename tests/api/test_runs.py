@@ -298,7 +298,7 @@ def test_request_file_follows_the_protocol(api, settings):
     tts = requests["tts"]
     assert tts["adapter"] == "fake" and tts["language"] == "de" and len(tts["clips"]) == 1
     assert tts["clips"][0]["id"] == run["clips"][0]["id"]
-    assert tts["synth"][0]["text"] in prompts.load("de")["clone_sentences"]
+    assert tts["synth"][0]["text"] in prompts.for_clones(REPO / "sentences", "de")
     assert tts["model"]["files"] and len(tts["model"]["revision"]) == 40
     assert len(new_id()) == 12
 

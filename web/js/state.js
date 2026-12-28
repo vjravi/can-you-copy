@@ -23,6 +23,7 @@ export const state = {
   language: load('language', 'en'),
   tab: load('tab', 'record'),
   drafts: load('drafts', {}), // "character:language" -> id of the set being recorded
+  picks: load('picks', {}), // "character:language" -> {set, sentences} to read for that draft
   setId: null, // the set chosen for the next run
   setOrigin: null, // "record" or "upload"
   selection: {}, // language -> Set of model ids
@@ -48,6 +49,13 @@ export function setDraft(key, setId) {
   if (setId) state.drafts[key] = setId;
   else delete state.drafts[key];
   save('drafts', state.drafts);
+}
+
+/** Sentences without a recording yet are forgotten on reload, so a new visit shows new ones. */
+export function setPick(key, pick) {
+  if (pick) state.picks[key] = pick;
+  else delete state.picks[key];
+  save('picks', Object.fromEntries(Object.entries(state.picks).filter(([, p]) => p.set)));
 }
 
 export function noteRun(run) {
