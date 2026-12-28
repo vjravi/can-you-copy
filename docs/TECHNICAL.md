@@ -6,7 +6,7 @@ This document is the contract between the parts of the system. If code and this 
 
 ## Goals
 
-- `./start.sh` is the whole installation. It starts `docker compose` with `compose.gpu.yaml` if a test container can see an NVIDIA GPU, and without it otherwise. Compose cannot make that choice itself. `./start.sh --cpu` skips the GPU. `gpu_unused` in `/api/system` is true when the host has an NVIDIA driver but the app was started for the CPU. One container, no accounts, no cloud services.
+- `./start.sh` is the whole installation. If a test container can see an NVIDIA GPU, it copies `compose.gpu.yaml` to `compose.override.yaml` (not in git), so plain `docker compose up` uses the GPU from then on. Compose cannot decide this itself: asking for a GPU that is not there is an error. `./start.sh --cpu` removes the copy. `CYC_ACCEL` is `auto`, `cpu` or `cuda`; `auto` uses the GPU if the container has one. `gpu_unused` in `/api/system` is true when the host has an NVIDIA driver but the app was started for the CPU. One container, no accounts, no cloud services.
 - Useful on a CPU with 8 GB of memory. An NVIDIA GPU is optional.
 - Honest numbers: never invent a score, always say where one came from.
 - Adding a model family means adding one adapter, not touching the app.
@@ -144,7 +144,7 @@ Request:
 ```
 
 - `model.files` is an optional list of file name patterns. Only matching files are downloaded, because some repos hold far more than we load. Second copies of the same weights (full precision, consolidated or older formats) are skipped.
-- Progress goes to stdout, one JSON object per line: `{"event": "stage", "stage": "downloading"|"loading"|"running", "progress": 0.0, "message": "..."}`. Lines that are not JSON are logs.
+- Progress goes to stdout, one JSON object per line: `{"event": "stage", "stage": "downloading"|"loading"|"running", "progress": 0.0, "message": "..."}`. Lines that are not JSON are logs. While software installs, `progress` is the network data received divided by the sizes uv announced, or null while that is not known. The page shows no percentage for `loading`, which cannot be measured.
 - The last event is `{"event": "result", "path": "<out_dir>/result.json"}` or `{"event": "error", "kind": "memory"|"download"|"access"|"unsupported"|"crash", "message": "..."}`.
 - Result files: `asr` -> `{load_s, peak_memory_gb, precision, clips: [{clip_id, text, language, inference_s, words: [{text, start, end, confidence, tokens}]}]}`; `tts` -> `{load_s, peak_memory_gb, outputs: [{id, path, inference_s, duration_s}]}`; `align` -> `{texts: [{id, words: [{start, end} | null]}]}`; `similarity` -> `{pairs: [{id, score}]}`.
 - `load_s` leaves out the download. `precision` is `32-bit`, `16-bit` or `null`.

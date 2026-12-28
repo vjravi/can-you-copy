@@ -141,8 +141,7 @@ label.f input[type=text],label.f input[type=search],label.f select{flex:1}
 .job strong{font-weight:600;overflow-wrap:anywhere}
 .job .msg{grid-column:1/-1;overflow-wrap:anywhere;max-width:none}
 .track i{transition:width .4s}
-.track.busy i{animation:busy 1.4s ease-in-out infinite alternate}
-@keyframes busy{from{margin-left:0}to{margin-left:65%}}
+.state .spin{display:inline-block;width:14px;height:14px;border-width:2px;margin-right:8px;vertical-align:-2px}
 
 /* results */
 td{overflow-wrap:anywhere}td .sub{font-weight:400}

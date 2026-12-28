@@ -169,6 +169,7 @@ test('refresh the model list, add by name, accept a license', mockOnly, async ()
 test('run, reload resumes, then results', async () => {
   await page.click('#start');
   await see('[role=progressbar]');
+  if (t.mock) await see('.job.running .state .spin'); // fake models can finish before a row shows as running
   await t.shot('run-1280');
   await page.reload();
   await see('[role=progressbar], #to-results');

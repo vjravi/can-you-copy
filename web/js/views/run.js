@@ -16,18 +16,26 @@ function stageText(job) {
 // What the app does after the last model, before the run is finished.
 const AFTER = { aligning: 'Timing the words', comparing_voices: 'Comparing voices' };
 
+const SPIN_MS = 900;
+
+/** The page is redrawn every second, so the spinner picks up where the last one was. */
+function spinner() {
+  return h('i', { class: 'spin', 'aria-hidden': 'true', style: { animationDelay: `-${Date.now() % SPIN_MS}ms` } });
+}
+
 function jobRow(job) {
   const done = job.status === 'done';
   const running = job.status === 'running';
-  const value = done ? 1 : running && typeof job.progress === 'number' ? Math.max(0, Math.min(1, job.progress)) : null;
+  // Loading a model gives no measure of how far it is, so only the spinner shows.
+  const value = done ? 1 : running && job.stage !== 'loading' && typeof job.progress === 'number' ? Math.max(0, Math.min(1, job.progress)) : null;
   const percent = value === null ? (running ? null : 0) : Math.round(value * 100);
   return h('div', { class: `job ${job.status}`, id: `job-${job.id}` },
     h('span', null, h('strong', null, job.model.name), h('span', { class: 'sub' }, job.task === 'tts' ? 'Voice cloning' : 'Speech recognition')),
     h('div', {
-      class: `track${running && value === null ? ' busy' : ''}`, role: 'progressbar', 'aria-label': job.model.name,
+      class: 'track', role: 'progressbar', 'aria-label': job.model.name,
       'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': percent,
-    }, h('i', { style: { width: `${percent ?? 35}%` } })),
-    h('span', { class: `state ${done ? 'good' : job.status === 'failed' ? 'bad' : 'note'}` }, stageText(job),
+    }, h('i', { style: { width: `${percent ?? 0}%` } })),
+    h('span', { class: `state ${done ? 'good' : job.status === 'failed' ? 'bad' : 'note'}` }, running && spinner(), stageText(job),
       running && percent !== null && ` ${percent}%`),
     job.message && job.status !== 'done' && h('p', { class: `msg ${job.status === 'failed' ? 'bad' : 'note'}` }, job.message));
 }
@@ -95,7 +103,7 @@ export async function show(ctx) {
     tip.hidden = !active || wrapping;
     const after = wrapping ? AFTER[run.stage] || 'Finishing up' : null;
     swap(note,
-      after && h('div', { class: 'wrapup', id: 'finishing' }, h('i', { class: 'spin', 'aria-hidden': 'true' }),
+      after && h('div', { class: 'wrapup', id: 'finishing' }, spinner(),
         h('span', null, h('strong', null, `${after}…`), h('span', { class: 'sub' }, 'Almost done. A button to your results will appear here.'))),
       open && h('div', { class: 'wrapup' }, h('strong', null, title),
         h('a', { class: 'btn go', id: 'to-results', href: hasAsr ? `#/results/${run.id}` : `#/clones/${run.id}` }, 'View results')),

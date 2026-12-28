@@ -151,7 +151,7 @@ def test_token_reaches_workers_but_not_installs(settings, tmp_path, monkeypatch)
         faked.setattr(envs.process, "run", fake_run)
         faked.setattr(envs.shutil, "which", lambda _: "uv")
         real = replace(settings, hf_token="hf_secret")
-        envs.ensure(real, "main", lambda: False, lambda _: None, 5)
+        envs.ensure(real, "main", lambda: False, lambda *_: None, 5)
     assert len(seen) == 2
     for env in seen:
         assert "PATH" in env and "hf_secret" not in env.values()

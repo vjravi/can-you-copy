@@ -330,7 +330,7 @@ class Runner:
                     settings,
                     env_name,
                     should_stop,
-                    lambda message: on_stage("installing", None, message),
+                    lambda message, progress: on_stage("installing", progress, message),
                     IDLE_TIMEOUT_S,
                 )
             )

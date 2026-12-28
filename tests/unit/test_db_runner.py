@@ -29,6 +29,19 @@ def test_reference_is_the_best_earlier_clip():
     assert pick_reference(clips(5))["id"] == 0
 
 
+def test_the_gpu_is_used_unless_told_otherwise(tmp_path, monkeypatch):
+    from cyc.config import _accel
+
+    monkeypatch.setenv("PATH", str(tmp_path))
+    assert _accel("auto") == _accel(None) == "cpu" and _accel("cuda") == "cuda"
+    tool = tmp_path / "nvidia-smi"
+    tool.write_text("#!/bin/sh\necho 'GPU 0: test'\n")
+    tool.chmod(0o755)
+    assert _accel("auto") == _accel(None) == "cuda" and _accel("cpu") == "cpu"
+    tool.write_text("#!/bin/sh\necho 'no driver'\nexit 9\n")
+    assert _accel("auto") == "cpu"
+
+
 def test_env_commands_use_the_torch_index_for_the_accelerator(tmp_path):
     for accel, backend in (("cpu", "cpu"), ("cuda", "cu128")):
         venv, install = envs.install_commands("uv", tmp_path, tmp_path / "r.txt", accel)
@@ -54,7 +67,7 @@ def test_env_is_built_once_and_rebuilt_when_requirements_change(settings, tmp_pa
 
     monkeypatch.setattr(envs.process, "run", fake_run)
     monkeypatch.setattr(envs.shutil, "which", lambda _: "uv")
-    args = (settings, "main", lambda: False, lambda _: None, 5)
+    args = (settings, "main", lambda: False, lambda *_: None, 5)
     python = envs.ensure(*args)
     assert envs.ensure(*args) == python and runs == ["venv", "pip"]
     requirements.write_text("torch==2\n")
@@ -69,6 +82,34 @@ def test_env_is_built_once_and_rebuilt_when_requirements_change(settings, tmp_pa
     requirements.write_text("torch==3\n")
     with pytest.raises(envs.InstallError):
         envs.ensure(*args)
+
+
+def test_install_progress_compares_received_bytes_with_the_announced_size(tmp_path, monkeypatch):
+    net = tmp_path / "dev"
+
+    def receive(count):
+        net.write_text(f"Inter-| Receive\n face |bytes\n lo: 999 1\n eth0: {count} 1 0\n")
+
+    monkeypatch.setattr(envs, "_NET", net)
+    monkeypatch.setattr(envs.Download, "SETTLE_S", 0)
+    receive(500)
+    download = envs.Download()
+    assert download.update() is None
+    download.announce("Resolved 10 packages in 635ms")
+    download.announce("Downloading torch (1.5MiB)")
+    download.announce("Downloading numpy (512.0KiB)")
+    download.announce(" Downloaded numpy")
+    assert download.total == 2 * 2**20 and download.update() == 0
+    receive(500 + 2**20)
+    assert download.update() == 0.5
+    download.announce("Downloading late (2.0MiB)")
+    assert download.update() == 0.5  # a larger total never moves it back
+    receive(500 + 2**24)
+    assert download.update() == 0.99
+    monkeypatch.setattr(envs, "_NET", tmp_path / "missing")
+    unknown = envs.Download()
+    unknown.announce("Downloading torch (1.5MiB)")
+    assert unknown.update() is None
 
 
 def run_python(code, should_stop=lambda: False, idle=20):

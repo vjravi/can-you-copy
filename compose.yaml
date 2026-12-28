@@ -7,7 +7,8 @@ services:
     volumes:
       - data:/data
     environment:
-      CYC_ACCEL: cpu
+      CYC_ACCEL: ${CYC_ACCEL:-auto} # auto, cpu or cuda
+      NVIDIA_VISIBLE_DEVICES: all # enough where NVIDIA is Docker's default runtime
       CYC_THREADS: ${CYC_THREADS:-}
       HF_TOKEN: ${HF_TOKEN:-}
     restart: unless-stopped
